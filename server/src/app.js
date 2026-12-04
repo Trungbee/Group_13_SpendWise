@@ -4,6 +4,7 @@ require('dotenv').config();
 
 const pool = require('./config/db');
 const authRoutes = require('./routes/authRoutes');
+const transactionRoutes = require('./routes/transactionRoutes');
 
 const app = express();
 
@@ -29,7 +30,7 @@ app.get('/api/health', async (req, res) => {
             status: 'success',
             message: 'SpendWise API and database are connected!',
             databaseVersion: rows[0].version
-        });
+       });
 
     } catch (error) {
         console.error('Database connection error:', error.message);
@@ -43,6 +44,7 @@ app.get('/api/health', async (req, res) => {
 
 // Authentication routes
 app.use('/api/auth', authRoutes);
+app.use('/api/transactions', transactionRoutes);
 
 // Start server
 const PORT = process.env.PORT || 5000;

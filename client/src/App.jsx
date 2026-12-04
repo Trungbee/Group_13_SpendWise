@@ -6,6 +6,7 @@ import ProtectedRoute from './components/ProtectedRoute';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import Dashboard from './pages/Dashboard';
+import Transactions from './pages/Transactions';
 
 function App() {
     return (
@@ -30,6 +31,15 @@ function App() {
                     <Route
                         path="/"
                         element={<Navigate to="/dashboard" replace />}
+                    />
+
+                    <Route
+                        path="/transactions"
+                        element={
+                            <ProtectedRoute>
+                                <Transactions />
+                            </ProtectedRoute>
+                        }
                     />
 
                     {/* Unknown routes */}

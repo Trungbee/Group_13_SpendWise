@@ -1,0 +1,135 @@
+
+CREATE DATABASE IF NOT EXISTS spendwise
+    CHARACTER SET utf8mb4
+    COLLATE utf8mb4_unicode_ci;
+
+USE spendwise;
+
+-- ------------------------------------------------------------
+-- 1. Users
+-- ------------------------------------------------------------
+
+CREATE TABLE IF NOT EXISTS users (
+    id INT NOT NULL AUTO_INCREMENT,
+    username VARCHAR(50) NOT NULL,
+    email VARCHAR(100) NOT NULL,
+    password_hash VARCHAR(255) NOT NULL,
+    role ENUM('user', 'admin') NOT NULL DEFAULT 'user',
+    status ENUM('active', 'disabled') NOT NULL DEFAULT 'active',
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+        ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_users_username (username),
+    UNIQUE KEY uq_users_email (email)
+) ENGINE=InnoDB
+  DEFAULT CHARSET=utf8mb4
+  COLLATE=utf8mb4_unicode_ci;
+
+-- ------------------------------------------------------------
+-- 2. Categories
+-- ------------------------------------------------------------
+
+CREATE TABLE IF NOT EXISTS categories (
+    id INT NOT NULL AUTO_INCREMENT,
+    name VARCHAR(50) NOT NULL,
+    type ENUM('income', 'expense') NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_categories_name_type (name, type)
+) ENGINE=InnoDB
+  DEFAULT CHARSET=utf8mb4
+  COLLATE=utf8mb4_unicode_ci;
+
+-- ------------------------------------------------------------
+-- 3. Transactions
+-- ------------------------------------------------------------
+
+CREATE TABLE IF NOT EXISTS transactions (
+    id INT NOT NULL AUTO_INCREMENT,
+    user_id INT NOT NULL,
+    category_id INT NOT NULL,
+    type ENUM('income', 'expense') NOT NULL,
+    amount DECIMAL(12,2) NOT NULL,
+    description VARCHAR(255) NULL,
+    transaction_date DATE NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+        ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY idx_transactions_user_date (user_id, transaction_date),
+    KEY idx_transactions_category (category_id),
+    CONSTRAINT fk_transactions_user
+        FOREIGN KEY (user_id) REFERENCES users(id)
+        ON DELETE CASCADE,
+    CONSTRAINT fk_transactions_category
+        FOREIGN KEY (category_id) REFERENCES categories(id),
+    CONSTRAINT chk_transactions_amount CHECK (amount > 0)
+) ENGINE=InnoDB
+  DEFAULT CHARSET=utf8mb4
+  COLLATE=utf8mb4_unicode_ci;
+
+-- ------------------------------------------------------------
+-- 4. Budgets
+-- ------------------------------------------------------------
+
+CREATE TABLE IF NOT EXISTS budgets (
+    id INT NOT NULL AUTO_INCREMENT,
+    user_id INT NOT NULL,
+    category_id INT NOT NULL,
+    amount DECIMAL(12,2) NOT NULL,
+    budget_month TINYINT NOT NULL,
+    budget_year SMALLINT NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_budgets_user_category_period
+        (user_id, category_id, budget_month, budget_year),
+    KEY idx_budgets_category (category_id),
+    CONSTRAINT fk_budgets_user
+        FOREIGN KEY (user_id) REFERENCES users(id)
+        ON DELETE CASCADE,
+    CONSTRAINT fk_budgets_category
+        FOREIGN KEY (category_id) REFERENCES categories(id),
+    CONSTRAINT chk_budgets_amount CHECK (amount > 0),
+    CONSTRAINT chk_budgets_month CHECK (budget_month BETWEEN 1 AND 12)
+) ENGINE=InnoDB
+  DEFAULT CHARSET=utf8mb4
+  COLLATE=utf8mb4_unicode_ci;
+
+-- ------------------------------------------------------------
+-- 5. Starter categories
+-- ------------------------------------------------------------
+-- INSERT IGNORE avoids adding duplicates if this section is run again.
+
+INSERT IGNORE INTO categories (name, type) VALUES
+    ('Salary', 'income'),
+    ('Business', 'income'),
+    ('Investment', 'income'),
+    ('Gift', 'income'),
+    ('Other Income', 'income'),
+    ('Food', 'expense'),
+    ('Transportation', 'expense'),
+    ('Housing', 'expense'),
+    ('Utilities', 'expense'),
+    ('Shopping', 'expense'),
+    ('Healthcare', 'expense'),
+    ('Entertainment', 'expense'),
+    ('Education', 'expense'),
+    ('Other Expense', 'expense');
+
+-- ------------------------------------------------------------
+-- 6. Verify database setup
+-- ------------------------------------------------------------
+
+SHOW TABLES;
+
+DESCRIBE users;
+DESCRIBE categories;
+DESCRIBE transactions;
+DESCRIBE budgets;
+
+SELECT id, name, type
+FROM categories
+ORDER BY type, name;
+
+-- Database setup complete.

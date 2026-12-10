@@ -1,7 +1,7 @@
 # CLAUDE.md
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
-
+- Feature specifications and business rules: see `docs.md`
 ## Project
 
 SpendWise: a personal finance app (income/expense transactions, monthly budgets, dashboard). Two independent npm projects in one repo, plus a MySQL setup script:
@@ -36,9 +36,9 @@ There is no test suite in either project. To check the backend and DB connection
 
 ## Backend architecture
 
-`server/src/app.js` mounts each resource under `/api/<resource>` (auth, transactions, categories, dashboard, budgets). Every resource follows the same four-layer pattern. Keep to it when adding features:
+`server/src/app.js` mounts each resource under `/api/<resource>` (auth, transactions, categories, dashboard, budgets, admin). Every resource follows the same four-layer pattern. Keep to it when adding features:
 
-1. **routes/**: an Express router. Protected resources call `router.use(authMiddleware)` once at the top. In auth routes, only `/me` is protected.
+1. **routes/**: an Express router. Protected resources call `router.use(authMiddleware, requireRole(...))` once at the top. In auth routes, only `/me` is protected (any role).
 2. **controllers/**: thin HTTP adapters. They pass `req.user.id`, `req.params` and `req.query`/`req.body` to the service, and return `{ message, data }` JSON. Each controller has a local `handleError` that maps errors to status codes:
    - errors with `error.code` (MySQL/driver errors) become 500
    - the service's "not found" message string becomes 404
@@ -46,7 +46,9 @@ There is no test suite in either project. To check the backend and DB connection
 3. **services/**: validation and business rules. They throw plain `Error`s with user-facing messages (for example `validateId`, `validateDate` for `YYYY-MM-DD`). Before updating or deleting, they check that the record belongs to the user.
 4. **models/**: raw parameterized SQL on the shared pool from `config/db.js`. Every query is scoped by `user_id`. Dynamic `ORDER BY` columns are picked from a whitelist map, never taken straight from user input.
 
-`middleware/authMiddleware.js` checks a `Bearer` JWT and sets `req.user` to the decoded payload, so the user id is `req.user.id`.
+`middleware/authMiddleware.js` checks a `Bearer` JWT, then reloads the user from the DB on every request. Disabled or deleted accounts get 401 at once. It sets `req.user = { id, role }`, taking the role from the DB, not the token.
+
+Roles are strictly separated. `middleware/roleMiddleware.js` exports `requireRole(...roles)`, which returns 403 for any other role. Personal finance routes (transactions, budgets, dashboard, categories) are `requireRole('user')`, so admins can't reach them. `/api/admin/*` is `requireRole('admin')`. Registration always creates `user`. Admins are created or promoted only with `npm run create-admin -- <username> <email>` in `server/`, which asks for the password at a hidden prompt.
 
 Schema notes: transactions and categories have `type ENUM('income','expense')`. Budgets are keyed by unique `(user_id, category_id, budget_month, budget_year)`. Categories are global, not per-user, and come from the setup script's seed data.
 
@@ -54,5 +56,6 @@ Schema notes: transactions and categories have `type ENUM('income','expense')`. 
 
 - `src/services/api.js`: a shared Axios instance with base URL `VITE_API_URL`. A request interceptor adds the `token` from `localStorage`. The per-resource modules (`transactionService.js`, `budgetService.js`, etc.) wrap this instance. Make API calls through them, not with raw axios.
 - `src/context/AuthContext.jsx`: the `useAuth()` hook (`user`, `loading`, `login`, `logout`, `isAuthenticated`). On load it calls `/auth/me` to restore the session from the stored token.
-- `src/App.jsx`: routing. `/login` and `/register` are public. `/dashboard`, `/transactions` and `/budgets` sit inside `<ProtectedRoute><MainLayout/></ProtectedRoute>` (an outlet layout with shared navigation). Unknown paths redirect to `/dashboard`.
+- `src/App.jsx`: routing. `/login` and `/register` are public. User pages (`/dashboard`, `/transactions`, `/budgets`) sit inside `<ProtectedRoute allowedRoles={['user']}><MainLayout/></ProtectedRoute>`, and admin pages (`/admin...`) sit inside the same wrapper with `['admin']`. A user with the wrong role is redirected to `getHomePath(role)` (`src/utils/roles.js`), and so are `/` and unknown paths. `MainLayout` picks its menu by role and holds the Log out button.
+- `api.js` also has a response interceptor: a 401 on a request that carried a token clears the token and sends the browser to `/login`.
 - Pages are in `src/pages/`; reusable forms (`TransactionForm`, `BudgetForm`) are in `src/components/`.

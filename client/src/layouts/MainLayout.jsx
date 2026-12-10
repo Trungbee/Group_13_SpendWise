@@ -1,30 +1,51 @@
 
 import { useState } from 'react';
-import { NavLink, Outlet } from 'react-router-dom';
+import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+
+const USER_NAVIGATION = [
+    {
+        label: 'Dashboard',
+        path: '/dashboard',
+        icon: '▦'
+    },
+    {
+        label: 'Transactions',
+        path: '/transactions',
+        icon: '⇄'
+    },
+    {
+        label: 'Budgets',
+        path: '/budgets',
+        icon: '◫'
+    }
+];
+
+const ADMIN_NAVIGATION = [
+    {
+        label: 'Admin Dashboard',
+        path: '/admin',
+        icon: '▦'
+    }
+];
 
 function MainLayout({ children }) {
+    const { user, logout } = useAuth();
+    const navigate = useNavigate();
+
     const [sidebarOpen, setSidebarOpen] = useState(false);
 
-    const navigationItems = [
-        {
-            label: 'Dashboard',
-            path: '/dashboard',
-            icon: '▦'
-        },
-        {
-            label: 'Transactions',
-            path: '/transactions',
-            icon: '⇄'
-        },
-        {
-            label: 'Budgets',
-            path: '/budgets',
-            icon: '◫'
-        }
-    ];
+    const isAdmin = user?.role === 'admin';
+
+    const navigationItems = isAdmin ? ADMIN_NAVIGATION : USER_NAVIGATION;
 
     const closeSidebar = () => {
         setSidebarOpen(false);
+    };
+
+    const handleLogout = () => {
+        logout();
+        navigate('/login', { replace: true });
     };
 
     return (
@@ -43,7 +64,7 @@ function MainLayout({ children }) {
                 </div>
 
                 <div className="sidebar-section-label">
-                    MAIN MENU
+                    {isAdmin ? 'ADMINISTRATION' : 'MAIN MENU'}
                 </div>
 
                 <nav className="sidebar-navigation">
@@ -51,6 +72,7 @@ function MainLayout({ children }) {
                         <NavLink
                             key={item.path}
                             to={item.path}
+                            end
                             onClick={closeSidebar}
                             className={({ isActive }) =>
                                 `sidebar-link ${isActive ? 'active' : ''}`
@@ -83,7 +105,24 @@ function MainLayout({ children }) {
                         ☰
                     </button>
 
-                    <span className="topbar-title">Personal Finance Manager</span>
+                    <span className="topbar-title">
+                        {isAdmin ? 'Administration' : 'Personal Finance Manager'}
+                    </span>
+
+                    <div className="topbar-user">
+                        <div className="topbar-user-info">
+                            <strong>{user?.username}</strong>
+                            <span>{user?.email}</span>
+                        </div>
+
+                        <button
+                            type="button"
+                            className="topbar-logout"
+                            onClick={handleLogout}
+                        >
+                            Log out
+                        </button>
+                    </div>
                 </header>
 
                 <main className="app-content">

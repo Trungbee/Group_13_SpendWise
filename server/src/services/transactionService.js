@@ -1,5 +1,6 @@
 const transactionModel = require('../models/transactionModel');
 const { notFound } = require('../utils/httpError');
+const { isValidDate } = require('../utils/dates');
 
 // Check that an ID is a positive integer
 const validateId = (id, fieldName = 'ID') => {
@@ -13,21 +14,7 @@ const validateId = (id, fieldName = 'ID') => {
 };
 
 // Validate YYYY-MM-DD and ensure it is a real calendar date
-const validateDate = (date) => {
-    if (
-        typeof date !== 'string' ||
-        !/^\d{4}-\d{2}-\d{2}$/.test(date)
-    ) {
-        return false;
-    }
-
-    const parsedDate = new Date(`${date}T00:00:00.000Z`);
-
-    return (
-        !Number.isNaN(parsedDate.getTime()) &&
-        parsedDate.toISOString().slice(0, 10) === date
-    );
-};
+const validateDate = isValidDate;
 
 // Validate transaction data sent by the client
 const validateTransaction = (data) => {

@@ -4,7 +4,8 @@ const { sendError } = require('../utils/httpError');
 const getAllCategories = async (req, res) => {
     try {
         const categories = await categoryService.getAllCategories(
-            req.query.type
+            req.query.type,
+            req.query.includeInactive
         );
 
         return res.status(200).json({

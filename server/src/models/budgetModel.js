@@ -92,7 +92,7 @@ const findByIdAndUser = async (budgetId, userId) => {
 // Check that the selected category is an expense category
 const findExpenseCategoryById = async (categoryId) => {
     const [rows] = await pool.execute(
-        `SELECT id, name, type
+        `SELECT id, name, type, is_active
          FROM categories
          WHERE id = ? AND type = 'expense'`,
         [categoryId]

@@ -2,6 +2,8 @@
 import { useEffect, useState } from 'react';
 
 import { getCategories } from '../services/categoryService';
+import { getYearOptions } from '../utils/years';
+import { withCurrentCategory } from '../utils/categories';
 import {
     createBudget,
     updateBudget
@@ -28,7 +30,9 @@ function BudgetForm({ budget, onClose, onSaved }) {
         const loadCategories = async () => {
             try {
                 const response = await getCategories('expense');
-                setCategories(response.data || []);
+                setCategories(
+                    withCurrentCategory(response.data || [], budget, 'expense')
+                );
             } catch (err) {
                 setError(
                     err.response?.data?.message ||
@@ -40,7 +44,7 @@ function BudgetForm({ budget, onClose, onSaved }) {
         };
 
         loadCategories();
-    }, []);
+    }, [budget]);
 
     useEffect(() => {
         if (budget) {
@@ -230,7 +234,7 @@ function BudgetForm({ budget, onClose, onSaved }) {
                                     onChange={handleChange}
                                     required
                                 >
-                                    {[2025, 2026, 2027, 2028].map((year) => (
+                                    {getYearOptions(formData.budget_year).map((year) => (
                                         <option key={year} value={year}>
                                             {year}
                                         </option>

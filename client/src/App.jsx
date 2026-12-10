@@ -1,4 +1,5 @@
 
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 
 import { AuthProvider, useAuth } from './context/AuthContext';
@@ -11,7 +12,13 @@ import Register from './pages/Register';
 import Dashboard from './pages/Dashboard';
 import Transactions from './pages/Transactions';
 import Budget from './pages/Budget';
+
+// Loaded on demand: it pulls in the chart library, which the other pages don't need
+const Reports = lazy(() => import('./pages/Reports'));
 import AdminDashboard from './pages/admin/AdminDashboard';
+import UserManagement from './pages/admin/UserManagement';
+import CategoryManagement from './pages/admin/CategoryManagement';
+import Profile from './pages/Profile';
 
 // Send a logged-in user to the home page for their role
 function HomeRedirect() {
@@ -40,6 +47,14 @@ function App() {
                         <Route path="/dashboard" element={<Dashboard />} />
                         <Route path="/transactions" element={<Transactions />} />
                         <Route path="/budgets" element={<Budget />} />
+                        <Route
+                            path="/reports"
+                            element={
+                                <Suspense fallback={<p className="loading-message">Loading...</p>}>
+                                    <Reports />
+                                </Suspense>
+                            }
+                        />
                     </Route>
 
                     {/* Admin area: admins only */}
@@ -51,6 +66,19 @@ function App() {
                         }
                     >
                         <Route path="/admin" element={<AdminDashboard />} />
+                        <Route path="/admin/users" element={<UserManagement />} />
+                        <Route path="/admin/categories" element={<CategoryManagement />} />
+                    </Route>
+
+                    {/* Shared pages: any logged-in account */}
+                    <Route
+                        element={
+                            <ProtectedRoute>
+                                <MainLayout />
+                            </ProtectedRoute>
+                        }
+                    >
+                        <Route path="/profile" element={<Profile />} />
                     </Route>
 
                     {/* Default route: home page for the user's role */}

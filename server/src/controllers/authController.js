@@ -2,39 +2,38 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 
 const authService = require('../services/authService');
+const {
+    validateUsername,
+    validateEmail,
+    validatePassword
+} = require('../utils/accountValidators');
 
 const register = async (req, res) => {
     try {
-        const { username, email, password } = req.body;
+        const { username: rawUsername, email: rawEmail, password: rawPassword } =
+            req.body || {};
 
-        // Basic validation
-        if (!username || !email || !password) {
+        if (!rawUsername || !rawEmail || !rawPassword) {
             return res.status(400).json({
                 message: 'Username, email and password are required.'
             });
         }
 
-        if (username.trim().length < 3) {
+        let username;
+        let email;
+        let password;
+
+        try {
+            username = validateUsername(rawUsername);
+            email = validateEmail(rawEmail);
+            password = validatePassword(rawPassword);
+        } catch (validationError) {
             return res.status(400).json({
-                message: 'Username must contain at least 3 characters.'
+                message: validationError.message
             });
         }
 
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-            return res.status(400).json({
-                message: 'Please enter a valid email address.'
-            });
-        }
-
-        if (password.length < 8) {
-            return res.status(400).json({
-                message: 'Password must contain at least 8 characters.'
-            });
-        }
-
-        const existingUser = await authService.findUserByEmail(
-            email.trim().toLowerCase()
-        );
+        const existingUser = await authService.findUserByEmail(email);
 
         if (existingUser) {
             return res.status(409).json({
@@ -42,11 +41,32 @@ const register = async (req, res) => {
             });
         }
 
-        const userId = await authService.registerUser(
-            username.trim(),
-            email.trim().toLowerCase(),
-            password
-        );
+        const existingUsername = await authService.findUserByUsername(username);
+
+        if (existingUsername) {
+            return res.status(409).json({
+                message: 'This username is already taken.'
+            });
+        }
+
+        let userId;
+
+        try {
+            userId = await authService.registerUser(
+                username,
+                email,
+                password
+            );
+        } catch (error) {
+            // Two sign-ups with the same email or username at the same moment
+            if (error.code === 'ER_DUP_ENTRY') {
+                return res.status(409).json({
+                    message: 'This email or username is already registered.'
+                });
+            }
+
+            throw error;
+        }
 
         return res.status(201).json({
             message: 'Account registered successfully.',

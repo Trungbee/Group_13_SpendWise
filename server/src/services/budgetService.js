@@ -1,5 +1,23 @@
-
 const budgetModel = require('../models/budgetModel');
+const { notFound, conflict } = require('../utils/httpError');
+
+// Spending at or above this share of the budget is flagged as approaching the limit
+const WARNING_THRESHOLD_PERCENT = 80;
+
+// exceeded: spent more than the budget
+// warning: spent at least WARNING_THRESHOLD_PERCENT of it
+// within_limit: below that
+const getBudgetStatus = (spentAmount, amount, usagePercentage) => {
+    if (spentAmount > amount) {
+        return 'exceeded';
+    }
+
+    if (usagePercentage >= WARNING_THRESHOLD_PERCENT) {
+        return 'warning';
+    }
+
+    return 'within_limit';
+};
 
 const calculateBudgetProgress = (budget) => {
     const amount = Number(budget.amount);
@@ -14,7 +32,7 @@ const calculateBudgetProgress = (budget) => {
         spent_amount: spentAmount,
         remaining_amount: Number(remainingAmount.toFixed(2)),
         usage_percentage: Number(usagePercentage.toFixed(2)),
-        status: spentAmount > amount ? 'exceeded' : 'within_limit'
+        status: getBudgetStatus(spentAmount, amount, usagePercentage)
     };
 };
 
@@ -102,10 +120,25 @@ const getBudgetById = async (budgetId, userId) => {
     );
 
     if (!budget) {
-        throw new Error('Budget not found.');
+        throw notFound('Budget not found.');
     }
 
     return calculateBudgetProgress(budget);
+};
+
+// Check that the category is an active expense category.
+// keptCategoryId: when editing, the budget's current category may stay
+// even if an admin has since deactivated it.
+const validateBudgetCategory = async (categoryId, keptCategoryId = null) => {
+    const category = await budgetModel.findExpenseCategoryById(categoryId);
+
+    if (!category) {
+        throw new Error('Invalid category. Please select an expense category.');
+    }
+
+    if (!category.is_active && categoryId !== keptCategoryId) {
+        throw new Error('This category is no longer available. Please choose another one.');
+    }
 };
 
 // Create a budget
@@ -114,13 +147,7 @@ const createBudget = async (userId, budgetData) => {
 
     const budget = validateBudget(budgetData);
 
-    const category = await budgetModel.findExpenseCategoryById(
-        budget.categoryId
-    );
-
-    if (!category) {
-        throw new Error('Invalid category. Please select an expense category.');
-    }
+    await validateBudgetCategory(budget.categoryId);
 
     try {
         const budgetId = await budgetModel.create({
@@ -134,7 +161,7 @@ const createBudget = async (userId, budgetData) => {
         );
     } catch (error) {
         if (error.code === 'ER_DUP_ENTRY') {
-            throw new Error(
+            throw conflict(
                 'A budget already exists for this category and month.'
             );
         }
@@ -148,17 +175,14 @@ const updateBudget = async (budgetId, userId, budgetData) => {
     budgetId = validateId(budgetId, 'budget ID');
     userId = validateId(userId, 'user ID');
 
-    await getBudgetById(budgetId, userId);
+    const existingBudget = await getBudgetById(budgetId, userId);
 
     const budget = validateBudget(budgetData);
 
-    const category = await budgetModel.findExpenseCategoryById(
-        budget.categoryId
+    await validateBudgetCategory(
+        budget.categoryId,
+        existingBudget.category_id
     );
-
-    if (!category) {
-        throw new Error('Invalid category. Please select an expense category.');
-    }
 
     try {
         await budgetModel.update(budgetId, userId, budget);
@@ -169,7 +193,7 @@ const updateBudget = async (budgetId, userId, budgetData) => {
         );
     } catch (error) {
         if (error.code === 'ER_DUP_ENTRY') {
-            throw new Error(
+            throw conflict(
                 'A budget already exists for this category and month.'
             );
         }
@@ -189,7 +213,7 @@ const deleteBudget = async (budgetId, userId) => {
     );
 
     if (!budget) {
-        throw new Error('Budget not found.');
+        throw notFound('Budget not found.');
     }
 
     await budgetModel.remove(budgetId, userId);

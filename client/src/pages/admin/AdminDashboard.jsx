@@ -1,15 +1,11 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { getSystemStats } from '../../services/adminService';
+import { RoleBadge, StatusBadge } from './adminUi';
+import { formatDate } from '../../utils/formatDate';
 
-const STAT_CARDS = [
-    { key: 'totalUsers', label: 'Registered Users' },
-    { key: 'activeUsers', label: 'Active Users' },
-    { key: 'disabledUsers', label: 'Disabled Users' },
-    { key: 'newUsersThisMonth', label: 'New Users This Month' },
-    { key: 'totalTransactions', label: 'Total Transactions' },
-    { key: 'totalCategories', label: 'Categories' }
-];
+const formatNumber = (value) => Number(value || 0).toLocaleString('vi-VN');
 
 function AdminDashboard() {
     const { user } = useAuth();
@@ -39,31 +35,112 @@ function AdminDashboard() {
         fetchStats();
     }, []);
 
+    const tiles = stats
+        ? [
+            {
+                label: 'Registered users',
+                value: stats.totalUsers,
+                note: `${formatNumber(stats.newUsersThisMonth)} new this month`
+            },
+            {
+                label: 'Active users',
+                value: stats.activeUsers,
+                note: `${formatNumber(stats.disabledUsers)} disabled`
+            },
+            {
+                label: 'Admin accounts',
+                value: stats.adminCount,
+                note: 'Including you'
+            },
+            {
+                label: 'Transactions',
+                value: stats.totalTransactions,
+                note: `${formatNumber(stats.transactionsThisMonth)} dated this month`
+            },
+            {
+                label: 'Categories',
+                value: stats.totalCategories,
+                note: `${formatNumber(stats.inactiveCategories)} inactive`
+            }
+        ]
+        : [];
+
     return (
-        <div className="dashboard-page">
-            <section className="dashboard-overview">
-                <h1>Admin Dashboard</h1>
-                <p>Signed in as {user?.username}. System overview.</p>
+        <div className="admin-page">
+            <div className="admin-header">
+                <div>
+                    <h1>Admin Dashboard</h1>
+                    <p>Signed in as {user?.username}. System overview.</p>
+                </div>
 
-                {loading && <p>Loading system statistics...</p>}
+                <div className="admin-header-actions">
+                    <Link to="/admin/users" className="admin-button">
+                        Manage users
+                    </Link>
+                    <Link to="/admin/categories" className="admin-button secondary">
+                        Manage categories
+                    </Link>
+                </div>
+            </div>
 
-                {error && (
-                    <p className="dashboard-error">{error}</p>
-                )}
+            {loading && <p>Loading system statistics...</p>}
 
-                {!loading && !error && stats && (
-                    <div className="summary-grid">
-                        {STAT_CARDS.map((card) => (
-                            <div className="summary-card" key={card.key}>
-                                <h3>{card.label}</h3>
-                                <p>
-                                    {Number(stats[card.key]).toLocaleString('vi-VN')}
-                                </p>
+            {error && (
+                <div className="message error-message">{error}</div>
+            )}
+
+            {!loading && !error && stats && (
+                <>
+                    <div className="admin-tiles">
+                        {tiles.map((tile) => (
+                            <div className="admin-tile" key={tile.label}>
+                                <span>{tile.label}</span>
+                                <strong>{formatNumber(tile.value)}</strong>
+                                <small>{tile.note}</small>
                             </div>
                         ))}
                     </div>
-                )}
-            </section>
+
+                    <section className="admin-card">
+                        <div className="admin-card-header">
+                            <h2>Newest accounts</h2>
+                            <Link to="/admin/users">View all users</Link>
+                        </div>
+
+                        {stats.recentUsers.length === 0 ? (
+                            <p className="admin-empty">No accounts yet.</p>
+                        ) : (
+                            <div className="admin-table-wrap">
+                                <table className="admin-table">
+                                    <thead>
+                                        <tr>
+                                            <th>User</th>
+                                            <th>Role</th>
+                                            <th>Status</th>
+                                            <th>Joined</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {stats.recentUsers.map((account) => (
+                                            <tr key={account.id}>
+                                                <td>
+                                                    <div className="admin-user-cell">
+                                                        <strong>{account.username}</strong>
+                                                        <span>{account.email}</span>
+                                                    </div>
+                                                </td>
+                                                <td><RoleBadge role={account.role} /></td>
+                                                <td><StatusBadge active={account.status === 'active'} /></td>
+                                                <td>{formatDate(account.created_at)}</td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        )}
+                    </section>
+                </>
+            )}
         </div>
     );
 }

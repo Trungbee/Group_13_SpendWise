@@ -1,23 +1,34 @@
 const pool = require('../config/db');
 
-// Get income, expenses and balance for the current month
+// Get this month's income and expenses, and the all-time balance
+// (all income minus all expenses dated up to today)
 const getMonthlySummary = async (userId) => {
     const [rows] = await pool.execute(
         `SELECT
-            COALESCE(
-                SUM(CASE WHEN type = 'income' THEN amount ELSE 0 END),
-                0
-            ) AS totalIncome,
+            COALESCE(SUM(
+                CASE WHEN type = 'income'
+                    AND YEAR(transaction_date) = YEAR(CURDATE())
+                    AND MONTH(transaction_date) = MONTH(CURDATE())
+                THEN amount ELSE 0 END
+            ), 0) AS totalIncome,
 
-            COALESCE(
-                SUM(CASE WHEN type = 'expense' THEN amount ELSE 0 END),
-                0
-            ) AS totalExpenses
+            COALESCE(SUM(
+                CASE WHEN type = 'expense'
+                    AND YEAR(transaction_date) = YEAR(CURDATE())
+                    AND MONTH(transaction_date) = MONTH(CURDATE())
+                THEN amount ELSE 0 END
+            ), 0) AS totalExpenses,
+
+            COALESCE(SUM(
+                CASE
+                    WHEN transaction_date > CURDATE() THEN 0
+                    WHEN type = 'income' THEN amount
+                    ELSE -amount
+                END
+            ), 0) AS currentBalance
 
          FROM transactions
-         WHERE user_id = ?
-         AND YEAR(transaction_date) = YEAR(CURDATE())
-         AND MONTH(transaction_date) = MONTH(CURDATE())`,
+         WHERE user_id = ?`,
         [userId]
     );
 
@@ -27,7 +38,8 @@ const getMonthlySummary = async (userId) => {
     return {
         totalIncome,
         totalExpenses,
-        balance: totalIncome - totalExpenses
+        monthlyBalance: totalIncome - totalExpenses,
+        currentBalance: Number(rows[0].currentBalance)
     };
 };
 
@@ -79,11 +91,27 @@ const getMonthlyTrend = async (userId) => {
         [userId]
     );
 
-    return rows.map((row) => ({
-        month: row.month,
-        totalIncome: Number(row.totalIncome),
-        totalExpenses: Number(row.totalExpenses)
-    }));
+    const totalsByMonth = new Map(
+        rows.map((row) => [row.month, row])
+    );
+
+    // Return all six months, with 0 for months that have no transactions
+    const today = new Date();
+    const trend = [];
+
+    for (let offset = 5; offset >= 0; offset -= 1) {
+        const date = new Date(today.getFullYear(), today.getMonth() - offset, 1);
+        const month = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+        const row = totalsByMonth.get(month);
+
+        trend.push({
+            month,
+            totalIncome: row ? Number(row.totalIncome) : 0,
+            totalExpenses: row ? Number(row.totalExpenses) : 0
+        });
+    }
+
+    return trend;
 };
 
 module.exports = {

@@ -1,4 +1,6 @@
 const transactionModel = require('../models/transactionModel');
+const { notFound } = require('../utils/httpError');
+const { isValidDate } = require('../utils/dates');
 
 // Check that an ID is a positive integer
 const validateId = (id, fieldName = 'ID') => {
@@ -12,21 +14,7 @@ const validateId = (id, fieldName = 'ID') => {
 };
 
 // Validate YYYY-MM-DD and ensure it is a real calendar date
-const validateDate = (date) => {
-    if (
-        typeof date !== 'string' ||
-        !/^\d{4}-\d{2}-\d{2}$/.test(date)
-    ) {
-        return false;
-    }
-
-    const parsedDate = new Date(`${date}T00:00:00.000Z`);
-
-    return (
-        !Number.isNaN(parsedDate.getTime()) &&
-        parsedDate.toISOString().slice(0, 10) === date
-    );
-};
+const validateDate = isValidDate;
 
 // Validate transaction data sent by the client
 const validateTransaction = (data) => {
@@ -76,8 +64,10 @@ const validateTransaction = (data) => {
     }
 };
 
-// Check that the category exists and matches income/expense
-const validateCategory = async (categoryId, type) => {
+// Check that the category exists, matches income/expense and is active.
+// keptCategoryId: when editing, the transaction's current category may stay
+// even if an admin has since deactivated it.
+const validateCategory = async (categoryId, type, keptCategoryId = null) => {
     const category = await transactionModel.findCategoryByIdAndType(
         categoryId,
         type
@@ -85,6 +75,10 @@ const validateCategory = async (categoryId, type) => {
 
     if (!category) {
         throw new Error('Category does not exist or does not match the transaction type.');
+    }
+
+    if (!category.is_active && categoryId !== keptCategoryId) {
+        throw new Error('This category is no longer available. Please choose another one.');
     }
 };
 
@@ -176,7 +170,7 @@ const getTransactionById = async (transactionId, userId) => {
     );
 
     if (!transaction) {
-        throw new Error('Transaction not found.');
+        throw notFound('Transaction not found.');
     }
 
     return transaction;
@@ -216,11 +210,15 @@ const updateTransaction = async (transactionId, userId, data) => {
     );
 
     if (!existingTransaction) {
-        throw new Error('Transaction not found.');
+        throw notFound('Transaction not found.');
     }
 
     const categoryId = Number(data.category_id);
-    await validateCategory(categoryId, data.type);
+    await validateCategory(
+        categoryId,
+        data.type,
+        existingTransaction.category_id
+    );
 
     const transaction = {
         categoryId,
@@ -248,7 +246,7 @@ const deleteTransaction = async (transactionId, userId) => {
     );
 
     if (!existingTransaction) {
-        throw new Error('Transaction not found.');
+        throw notFound('Transaction not found.');
     }
 
     return await transactionModel.remove(

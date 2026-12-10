@@ -83,12 +83,25 @@ function Dashboard() {
                             </div>
 
                             <div className="summary-card">
-                                <h3>Monthly Balance</h3>
-                                <p>
+                                <h3>Current Balance</h3>
+                                <p
+                                    className={
+                                        dashboardData.summary.currentBalance < 0
+                                            ? 'expense-amount'
+                                            : ''
+                                    }
+                                >
                                     {formatCurrency(
-                                        dashboardData.summary.balance
+                                        dashboardData.summary.currentBalance
                                     )}
                                 </p>
+                                <span className="summary-note">
+                                    This month:{' '}
+                                    {dashboardData.summary.monthlyBalance >= 0 ? '+' : ''}
+                                    {formatCurrency(
+                                        dashboardData.summary.monthlyBalance
+                                    )}
+                                </span>
                             </div>
                         </div>
 
@@ -149,7 +162,11 @@ function Dashboard() {
                             <h2>Monthly Financial Trend</h2>
                             <p>Income and expenses over the last six months.</p>
 
-                            {dashboardData.monthlyTrend.length === 0 ? (
+                            {dashboardData.monthlyTrend.every(
+                                (item) =>
+                                    item.totalIncome === 0 &&
+                                    item.totalExpenses === 0
+                            ) ? (
                                 <p className="empty-message">
                                     No financial data available yet.
                                 </p>

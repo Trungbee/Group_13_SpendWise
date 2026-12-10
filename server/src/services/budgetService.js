@@ -126,19 +126,28 @@ const getBudgetById = async (budgetId, userId) => {
     return calculateBudgetProgress(budget);
 };
 
+// Check that the category is an active expense category.
+// keptCategoryId: when editing, the budget's current category may stay
+// even if an admin has since deactivated it.
+const validateBudgetCategory = async (categoryId, keptCategoryId = null) => {
+    const category = await budgetModel.findExpenseCategoryById(categoryId);
+
+    if (!category) {
+        throw new Error('Invalid category. Please select an expense category.');
+    }
+
+    if (!category.is_active && categoryId !== keptCategoryId) {
+        throw new Error('This category is no longer available. Please choose another one.');
+    }
+};
+
 // Create a budget
 const createBudget = async (userId, budgetData) => {
     userId = validateId(userId, 'user ID');
 
     const budget = validateBudget(budgetData);
 
-    const category = await budgetModel.findExpenseCategoryById(
-        budget.categoryId
-    );
-
-    if (!category) {
-        throw new Error('Invalid category. Please select an expense category.');
-    }
+    await validateBudgetCategory(budget.categoryId);
 
     try {
         const budgetId = await budgetModel.create({
@@ -166,17 +175,14 @@ const updateBudget = async (budgetId, userId, budgetData) => {
     budgetId = validateId(budgetId, 'budget ID');
     userId = validateId(userId, 'user ID');
 
-    await getBudgetById(budgetId, userId);
+    const existingBudget = await getBudgetById(budgetId, userId);
 
     const budget = validateBudget(budgetData);
 
-    const category = await budgetModel.findExpenseCategoryById(
-        budget.categoryId
+    await validateBudgetCategory(
+        budget.categoryId,
+        existingBudget.category_id
     );
-
-    if (!category) {
-        throw new Error('Invalid category. Please select an expense category.');
-    }
 
     try {
         await budgetModel.update(budgetId, userId, budget);

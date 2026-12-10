@@ -18,3 +18,10 @@ npm-debug.log*
 # Operating system files
 .DS_Store
 Thumbs.db
+
+# Claude Code local settings
+.claude/
+.mcp.json
+skills-lock.json
+CLAUDE.md
+docs.md

@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { getDashboardData } from '../services/dashboardService';
 
 function Dashboard() {
-    const { user, logout } = useAuth();
+    const { user } = useAuth();
 
     const [dashboardData, setDashboardData] = useState(null);
     const [loading, setLoading] = useState(true);
@@ -50,26 +50,8 @@ function Dashboard() {
 
     return (
         <div className="dashboard-page">
-            <div className="dashboard-card">
-                <h1>Welcome to SpendWise!</h1>
-
-                <p>Hello, {user?.username}.</p>
-
-                <div className="user-info">
-                    <p><strong>Email:</strong> {user?.email}</p>
-                    <p><strong>Role:</strong> {user?.role}</p>
-                </div>
-
-                <button
-                    className="auth-button"
-                    onClick={logout}
-                >
-                    Log out
-                </button>
-            </div>
-
             <section className="dashboard-overview">
-                <h2>Financial Overview</h2>
+                <h1>Hello, {user?.username}!</h1>
                 <p>Your financial summary for this month.</p>
 
                 {loading && <p>Loading dashboard data...</p>}

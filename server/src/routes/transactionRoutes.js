@@ -4,9 +4,10 @@ const router = express.Router();
 
 const transactionController = require('../controllers/transactionController');
 const authMiddleware = require('../middleware/authMiddleware');
+const requireRole = require('../middleware/roleMiddleware');
 
-// All transaction routes require authentication
-router.use(authMiddleware);
+// Personal finance data is for regular users only; admins use /api/admin
+router.use(authMiddleware, requireRole('user'));
 
 router.get('/', transactionController.getAllTransactions);
 

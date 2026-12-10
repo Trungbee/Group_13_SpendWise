@@ -64,8 +64,10 @@ const validateTransaction = (data) => {
     }
 };
 
-// Check that the category exists and matches income/expense
-const validateCategory = async (categoryId, type) => {
+// Check that the category exists, matches income/expense and is active.
+// keptCategoryId: when editing, the transaction's current category may stay
+// even if an admin has since deactivated it.
+const validateCategory = async (categoryId, type, keptCategoryId = null) => {
     const category = await transactionModel.findCategoryByIdAndType(
         categoryId,
         type
@@ -73,6 +75,10 @@ const validateCategory = async (categoryId, type) => {
 
     if (!category) {
         throw new Error('Category does not exist or does not match the transaction type.');
+    }
+
+    if (!category.is_active && categoryId !== keptCategoryId) {
+        throw new Error('This category is no longer available. Please choose another one.');
     }
 };
 
@@ -208,7 +214,11 @@ const updateTransaction = async (transactionId, userId, data) => {
     }
 
     const categoryId = Number(data.category_id);
-    await validateCategory(categoryId, data.type);
+    await validateCategory(
+        categoryId,
+        data.type,
+        existingTransaction.category_id
+    );
 
     const transaction = {
         categoryId,

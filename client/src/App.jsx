@@ -16,6 +16,8 @@ import Budget from './pages/Budget';
 // Loaded on demand: it pulls in the chart library, which the other pages don't need
 const Reports = lazy(() => import('./pages/Reports'));
 import AdminDashboard from './pages/admin/AdminDashboard';
+import UserManagement from './pages/admin/UserManagement';
+import CategoryManagement from './pages/admin/CategoryManagement';
 import Profile from './pages/Profile';
 
 // Send a logged-in user to the home page for their role
@@ -64,6 +66,8 @@ function App() {
                         }
                     >
                         <Route path="/admin" element={<AdminDashboard />} />
+                        <Route path="/admin/users" element={<UserManagement />} />
+                        <Route path="/admin/categories" element={<CategoryManagement />} />
                     </Route>
 
                     {/* Shared pages: any logged-in account */}

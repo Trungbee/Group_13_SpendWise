@@ -38,6 +38,16 @@ const ADMIN_NAVIGATION = [
         icon: '▦'
     },
     {
+        label: 'Users',
+        path: '/admin/users',
+        icon: '◎'
+    },
+    {
+        label: 'Categories',
+        path: '/admin/categories',
+        icon: '☰'
+    },
+    {
         label: 'Profile',
         path: '/profile',
         icon: '◉'

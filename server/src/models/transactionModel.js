@@ -99,7 +99,7 @@ const findByIdAndUser = async (transactionId, userId) => {
 // Check whether a category exists and matches the transaction type
 const findCategoryByIdAndType = async (categoryId, type) => {
     const [rows] = await pool.execute(
-        `SELECT id, name, type
+        `SELECT id, name, type, is_active
          FROM categories
          WHERE id = ? AND type = ?`,
         [categoryId, type]

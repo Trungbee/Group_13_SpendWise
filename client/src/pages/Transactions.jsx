@@ -72,7 +72,7 @@ function Transactions() {
     }, [type, categoryId, startDate, endDate, sortBy, sortOrder, currentPage, reloadKey]);
 
     useEffect(() => {
-        getCategories()
+        getCategories('', true)
             .then((response) => setCategories(response.data || []))
             .catch(() => setCategories([]));
     }, []);
@@ -241,6 +241,7 @@ function Transactions() {
                         <option key={category.id} value={String(category.id)}>
                             {category.name}
                             {!type ? ` (${category.type})` : ''}
+                            {category.is_active === false ? ' – inactive' : ''}
                         </option>
                     ))}
                 </select>

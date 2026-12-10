@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { getBudgets, deleteBudget } from '../services/budgetService';
 import BudgetForm from '../components/BudgetForm';
+import { getYearOptions } from '../utils/years';
 
 const formatCurrency = (amount) => {
     return new Intl.NumberFormat('vi-VN', {
@@ -16,6 +17,13 @@ const getMonthName = (month) => {
     });
 };
 
+// Badge and progress bar style for each status returned by the API
+const BUDGET_STATUS_DISPLAY = {
+    within_limit: { label: 'On Track', badgeClass: 'normal', barClass: '' },
+    warning: { label: 'Near Limit', badgeClass: 'warning', barClass: 'near-limit' },
+    exceeded: { label: 'Exceeded', badgeClass: 'exceeded', barClass: 'over-budget' }
+};
+
 function Budget() {
     const currentDate = new Date();
 
@@ -26,6 +34,8 @@ function Budget() {
     const [error, setError] = useState('');
     const [showForm, setShowForm] = useState(false);
     const [editingBudget, setEditingBudget] = useState(null);
+
+    const yearOptions = getYearOptions(year);
 
     const loadBudgets = async () => {
         try {
@@ -122,7 +132,7 @@ function Budget() {
                             value={year}
                             onChange={(e) => setYear(Number(e.target.value))}
                         >
-                            {[2025, 2026, 2027, 2028].map((item) => (
+                            {yearOptions.map((item) => (
                                 <option key={item} value={item}>
                                     {item}
                                 </option>
@@ -154,7 +164,9 @@ function Budget() {
                                 100
                             );
 
-                            const exceeded = budget.status === 'exceeded';
+                            const statusDisplay =
+                                BUDGET_STATUS_DISPLAY[budget.status] ||
+                                BUDGET_STATUS_DISPLAY.within_limit;
 
                             return (
                                 <div className="budget-card" key={budget.id}>
@@ -168,11 +180,9 @@ function Budget() {
                                         </div>
 
                                         <span
-                                            className={`budget-status ${
-                                                exceeded ? 'exceeded' : 'normal'
-                                            }`}
+                                            className={`budget-status ${statusDisplay.badgeClass}`}
                                         >
-                                            {exceeded ? 'Exceeded' : 'On Track'}
+                                            {statusDisplay.label}
                                         </span>
                                     </div>
 
@@ -187,9 +197,7 @@ function Budget() {
 
                                     <div className="budget-progress-track">
                                         <div
-                                            className={`budget-progress-fill ${
-                                                exceeded ? 'over-budget' : ''
-                                            }`}
+                                            className={`budget-progress-fill ${statusDisplay.barClass}`}
                                             style={{ width: `${progress}%` }}
                                         />
                                     </div>

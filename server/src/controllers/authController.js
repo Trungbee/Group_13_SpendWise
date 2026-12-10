@@ -42,11 +42,34 @@ const register = async (req, res) => {
             });
         }
 
-        const userId = await authService.registerUser(
-            username.trim(),
-            email.trim().toLowerCase(),
-            password
+        const existingUsername = await authService.findUserByUsername(
+            username.trim()
         );
+
+        if (existingUsername) {
+            return res.status(409).json({
+                message: 'This username is already taken.'
+            });
+        }
+
+        let userId;
+
+        try {
+            userId = await authService.registerUser(
+                username.trim(),
+                email.trim().toLowerCase(),
+                password
+            );
+        } catch (error) {
+            // Two sign-ups with the same email or username at the same moment
+            if (error.code === 'ER_DUP_ENTRY') {
+                return res.status(409).json({
+                    message: 'This email or username is already registered.'
+                });
+            }
+
+            throw error;
+        }
 
         return res.status(201).json({
             message: 'Account registered successfully.',

@@ -1,4 +1,5 @@
 const categoryService = require('../services/categoryService');
+const { sendError } = require('../utils/httpError');
 
 const getAllCategories = async (req, res) => {
     try {
@@ -11,11 +12,7 @@ const getAllCategories = async (req, res) => {
             data: categories
         });
     } catch (error) {
-        console.error('Category API error:', error);
-
-        return res.status(400).json({
-            message: error.message || 'Unable to retrieve categories.'
-        });
+        return sendError(res, error, 'Category API');
     }
 };
 

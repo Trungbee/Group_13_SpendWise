@@ -39,11 +39,11 @@ There is no test suite in either project. To check the backend and DB connection
 `server/src/app.js` mounts each resource under `/api/<resource>` (auth, transactions, categories, dashboard, budgets, admin). Every resource follows the same four-layer pattern. Keep to it when adding features:
 
 1. **routes/**: an Express router. Protected resources call `router.use(authMiddleware, requireRole(...))` once at the top. In auth routes, only `/me` is protected (any role).
-2. **controllers/**: thin HTTP adapters. They pass `req.user.id`, `req.params` and `req.query`/`req.body` to the service, and return `{ message, data }` JSON. Each controller has a local `handleError` that maps errors to status codes:
-   - errors with `error.code` (MySQL/driver errors) become 500
-   - the service's "not found" message string becomes 404
+2. **controllers/**: thin HTTP adapters. They pass `req.user.id`, `req.params` and `req.query`/`req.body` to the service, and return `{ message, data }` JSON. Every catch block calls `sendError(res, error, context)` from `utils/httpError.js`, which maps errors to status codes:
+   - an `HttpError` (made with `notFound()` or `conflict()`) uses its own status: 404 or 409
+   - errors with `error.code` (MySQL/driver errors) become 500, with the details only logged
    - any other thrown `Error` is treated as a validation error and becomes 400, with its message sent to the client
-3. **services/**: validation and business rules. They throw plain `Error`s with user-facing messages (for example `validateId`, `validateDate` for `YYYY-MM-DD`). Before updating or deleting, they check that the record belongs to the user.
+3. **services/**: validation and business rules. They throw plain `Error`s with user-facing messages for validation (for example `validateId`, `validateDate` for `YYYY-MM-DD`), `notFound(...)` for missing records and `conflict(...)` for duplicates such as `ER_DUP_ENTRY`. Before updating or deleting, they check that the record belongs to the user.
 4. **models/**: raw parameterized SQL on the shared pool from `config/db.js`. Every query is scoped by `user_id`. Dynamic `ORDER BY` columns are picked from a whitelist map, never taken straight from user input.
 
 `middleware/authMiddleware.js` checks a `Bearer` JWT, then reloads the user from the DB on every request. Disabled or deleted accounts get 401 at once. It sets `req.user = { id, role }`, taking the role from the DB, not the token.

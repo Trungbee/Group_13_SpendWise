@@ -1,5 +1,5 @@
-
 const budgetService = require('../services/budgetService');
+const { sendError } = require('../utils/httpError');
 
 // Get all budgets
 const getAllBudgets = async (req, res) => {
@@ -14,11 +14,7 @@ const getAllBudgets = async (req, res) => {
             data: budgets
         });
     } catch (error) {
-        console.error('Get budgets error:', error);
-
-        return res.status(400).json({
-            message: error.message || 'Unable to retrieve budgets.'
-        });
+        return sendError(res, error, 'Get budgets');
     }
 };
 
@@ -35,13 +31,7 @@ const getBudgetById = async (req, res) => {
             data: budget
         });
     } catch (error) {
-        console.error('Get budget error:', error);
-
-        const status = error.message === 'Budget not found.' ? 404 : 400;
-
-        return res.status(status).json({
-            message: error.message || 'Unable to retrieve budget.'
-        });
+        return sendError(res, error, 'Get budget');
     }
 };
 
@@ -58,13 +48,7 @@ const createBudget = async (req, res) => {
             data: budget
         });
     } catch (error) {
-        console.error('Create budget error:', error);
-
-        const status = error.message.includes('already exists') ? 409 : 400;
-
-        return res.status(status).json({
-            message: error.message || 'Unable to create budget.'
-        });
+        return sendError(res, error, 'Create budget');
     }
 };
 
@@ -82,19 +66,7 @@ const updateBudget = async (req, res) => {
             data: budget
         });
     } catch (error) {
-        console.error('Update budget error:', error);
-
-        let status = 400;
-
-        if (error.message === 'Budget not found.') {
-            status = 404;
-        } else if (error.message.includes('already exists')) {
-            status = 409;
-        }
-
-        return res.status(status).json({
-            message: error.message || 'Unable to update budget.'
-        });
+        return sendError(res, error, 'Update budget');
     }
 };
 
@@ -110,13 +82,7 @@ const deleteBudget = async (req, res) => {
             message: result.message
         });
     } catch (error) {
-        console.error('Delete budget error:', error);
-
-        const status = error.message === 'Budget not found.' ? 404 : 400;
-
-        return res.status(status).json({
-            message: error.message || 'Unable to delete budget.'
-        });
+        return sendError(res, error, 'Delete budget');
     }
 };
 

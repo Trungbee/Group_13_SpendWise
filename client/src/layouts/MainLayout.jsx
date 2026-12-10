@@ -1,6 +1,6 @@
 
 import { useState } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
 const USER_NAVIGATION = [
@@ -18,6 +18,11 @@ const USER_NAVIGATION = [
         label: 'Budgets',
         path: '/budgets',
         icon: '◫'
+    },
+    {
+        label: 'Profile',
+        path: '/profile',
+        icon: '◉'
     }
 ];
 
@@ -26,6 +31,11 @@ const ADMIN_NAVIGATION = [
         label: 'Admin Dashboard',
         path: '/admin',
         icon: '▦'
+    },
+    {
+        label: 'Profile',
+        path: '/profile',
+        icon: '◉'
     }
 ];
 
@@ -110,10 +120,14 @@ function MainLayout({ children }) {
                     </span>
 
                     <div className="topbar-user">
-                        <div className="topbar-user-info">
+                        <Link
+                            to="/profile"
+                            className="topbar-user-info"
+                            title="View your profile"
+                        >
                             <strong>{user?.username}</strong>
                             <span>{user?.email}</span>
-                        </div>
+                        </Link>
 
                         <button
                             type="button"

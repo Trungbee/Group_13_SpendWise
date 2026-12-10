@@ -1,15 +1,24 @@
 
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 
-import { AuthProvider } from './context/AuthContext';
+import { AuthProvider, useAuth } from './context/AuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import MainLayout from './layouts/MainLayout';
+import { getHomePath } from './utils/roles';
 
 import Login from './pages/Login';
 import Register from './pages/Register';
 import Dashboard from './pages/Dashboard';
 import Transactions from './pages/Transactions';
 import Budget from './pages/Budget';
+import AdminDashboard from './pages/admin/AdminDashboard';
+
+// Send a logged-in user to the home page for their role
+function HomeRedirect() {
+    const { user } = useAuth();
+
+    return <Navigate to={getHomePath(user.role)} replace />;
+}
 
 function App() {
     return (
@@ -20,10 +29,10 @@ function App() {
                     <Route path="/login" element={<Login />} />
                     <Route path="/register" element={<Register />} />
 
-                    {/* Protected routes with shared navigation */}
+                    {/* Personal finance pages: regular users only */}
                     <Route
                         element={
-                            <ProtectedRoute>
+                            <ProtectedRoute allowedRoles={['user']}>
                                 <MainLayout />
                             </ProtectedRoute>
                         }
@@ -33,10 +42,25 @@ function App() {
                         <Route path="/budgets" element={<Budget />} />
                     </Route>
 
-                    {/* Default route */}
+                    {/* Admin area: admins only */}
+                    <Route
+                        element={
+                            <ProtectedRoute allowedRoles={['admin']}>
+                                <MainLayout />
+                            </ProtectedRoute>
+                        }
+                    >
+                        <Route path="/admin" element={<AdminDashboard />} />
+                    </Route>
+
+                    {/* Default route: home page for the user's role */}
                     <Route
                         path="/"
-                        element={<Navigate to="/dashboard" replace />}
+                        element={
+                            <ProtectedRoute>
+                                <HomeRedirect />
+                            </ProtectedRoute>
+                        }
                     />
 
                     {/* Unknown routes */}

@@ -4,9 +4,10 @@ const router = express.Router();
 
 const budgetController = require('../controllers/budgetController');
 const authMiddleware = require('../middleware/authMiddleware');
+const requireRole = require('../middleware/roleMiddleware');
 
-// All budget routes require authentication
-router.use(authMiddleware);
+// Personal finance data is for regular users only; admins use /api/admin
+router.use(authMiddleware, requireRole('user'));
 
 // GET /api/budgets
 router.get('/', budgetController.getAllBudgets);

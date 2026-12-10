@@ -1,5 +1,23 @@
-
 const budgetModel = require('../models/budgetModel');
+const { notFound, conflict } = require('../utils/httpError');
+
+// Spending at or above this share of the budget is flagged as approaching the limit
+const WARNING_THRESHOLD_PERCENT = 80;
+
+// exceeded: spent more than the budget
+// warning: spent at least WARNING_THRESHOLD_PERCENT of it
+// within_limit: below that
+const getBudgetStatus = (spentAmount, amount, usagePercentage) => {
+    if (spentAmount > amount) {
+        return 'exceeded';
+    }
+
+    if (usagePercentage >= WARNING_THRESHOLD_PERCENT) {
+        return 'warning';
+    }
+
+    return 'within_limit';
+};
 
 const calculateBudgetProgress = (budget) => {
     const amount = Number(budget.amount);
@@ -14,7 +32,7 @@ const calculateBudgetProgress = (budget) => {
         spent_amount: spentAmount,
         remaining_amount: Number(remainingAmount.toFixed(2)),
         usage_percentage: Number(usagePercentage.toFixed(2)),
-        status: spentAmount > amount ? 'exceeded' : 'within_limit'
+        status: getBudgetStatus(spentAmount, amount, usagePercentage)
     };
 };
 
@@ -102,7 +120,7 @@ const getBudgetById = async (budgetId, userId) => {
     );
 
     if (!budget) {
-        throw new Error('Budget not found.');
+        throw notFound('Budget not found.');
     }
 
     return calculateBudgetProgress(budget);
@@ -134,7 +152,7 @@ const createBudget = async (userId, budgetData) => {
         );
     } catch (error) {
         if (error.code === 'ER_DUP_ENTRY') {
-            throw new Error(
+            throw conflict(
                 'A budget already exists for this category and month.'
             );
         }
@@ -169,7 +187,7 @@ const updateBudget = async (budgetId, userId, budgetData) => {
         );
     } catch (error) {
         if (error.code === 'ER_DUP_ENTRY') {
-            throw new Error(
+            throw conflict(
                 'A budget already exists for this category and month.'
             );
         }
@@ -189,7 +207,7 @@ const deleteBudget = async (budgetId, userId) => {
     );
 
     if (!budget) {
-        throw new Error('Budget not found.');
+        throw notFound('Budget not found.');
     }
 
     await budgetModel.remove(budgetId, userId);

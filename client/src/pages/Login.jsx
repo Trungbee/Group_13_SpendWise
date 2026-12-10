@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { getHomePath } from '../utils/roles';
 
 function Login() {
     const navigate = useNavigate();
@@ -29,12 +30,12 @@ function Login() {
         try {
             setLoading(true);
 
-            await login(
+            const user = await login(
                 formData.email,
                 formData.password
             );
 
-            navigate('/dashboard');
+            navigate(getHomePath(user.role));
 
         } catch (err) {
             setError(

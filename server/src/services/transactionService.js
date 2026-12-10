@@ -1,4 +1,5 @@
 const transactionModel = require('../models/transactionModel');
+const { notFound } = require('../utils/httpError');
 
 // Check that an ID is a positive integer
 const validateId = (id, fieldName = 'ID') => {
@@ -176,7 +177,7 @@ const getTransactionById = async (transactionId, userId) => {
     );
 
     if (!transaction) {
-        throw new Error('Transaction not found.');
+        throw notFound('Transaction not found.');
     }
 
     return transaction;
@@ -216,7 +217,7 @@ const updateTransaction = async (transactionId, userId, data) => {
     );
 
     if (!existingTransaction) {
-        throw new Error('Transaction not found.');
+        throw notFound('Transaction not found.');
     }
 
     const categoryId = Number(data.category_id);
@@ -248,7 +249,7 @@ const deleteTransaction = async (transactionId, userId) => {
     );
 
     if (!existingTransaction) {
-        throw new Error('Transaction not found.');
+        throw notFound('Transaction not found.');
     }
 
     return await transactionModel.remove(

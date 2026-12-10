@@ -18,4 +18,24 @@ api.interceptors.request.use((config) => {
     return config;
 });
 
+// If the server rejects the session (expired token or disabled account),
+// drop the token and return to the login page.
+// Failed login attempts also return 401, so requests sent without a token are left alone.
+api.interceptors.response.use(
+    (response) => response,
+    (error) => {
+        const sentToken = Boolean(error.config?.headers?.Authorization);
+
+        if (error.response?.status === 401 && sentToken) {
+            localStorage.removeItem('token');
+
+            if (window.location.pathname !== '/login') {
+                window.location.assign('/login');
+            }
+        }
+
+        return Promise.reject(error);
+    }
+);
+
 export default api;

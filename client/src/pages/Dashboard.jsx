@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { getDashboardData } from '../services/dashboardService';
 
 function Dashboard() {
-    const { user, logout } = useAuth();
+    const { user } = useAuth();
 
     const [dashboardData, setDashboardData] = useState(null);
     const [loading, setLoading] = useState(true);
@@ -50,26 +50,8 @@ function Dashboard() {
 
     return (
         <div className="dashboard-page">
-            <div className="dashboard-card">
-                <h1>Welcome to SpendWise!</h1>
-
-                <p>Hello, {user?.username}.</p>
-
-                <div className="user-info">
-                    <p><strong>Email:</strong> {user?.email}</p>
-                    <p><strong>Role:</strong> {user?.role}</p>
-                </div>
-
-                <button
-                    className="auth-button"
-                    onClick={logout}
-                >
-                    Log out
-                </button>
-            </div>
-
             <section className="dashboard-overview">
-                <h2>Financial Overview</h2>
+                <h1>Hello, {user?.username}!</h1>
                 <p>Your financial summary for this month.</p>
 
                 {loading && <p>Loading dashboard data...</p>}
@@ -101,12 +83,25 @@ function Dashboard() {
                             </div>
 
                             <div className="summary-card">
-                                <h3>Monthly Balance</h3>
-                                <p>
+                                <h3>Current Balance</h3>
+                                <p
+                                    className={
+                                        dashboardData.summary.currentBalance < 0
+                                            ? 'expense-amount'
+                                            : ''
+                                    }
+                                >
                                     {formatCurrency(
-                                        dashboardData.summary.balance
+                                        dashboardData.summary.currentBalance
                                     )}
                                 </p>
+                                <span className="summary-note">
+                                    This month:{' '}
+                                    {dashboardData.summary.monthlyBalance >= 0 ? '+' : ''}
+                                    {formatCurrency(
+                                        dashboardData.summary.monthlyBalance
+                                    )}
+                                </span>
                             </div>
                         </div>
 
@@ -167,7 +162,11 @@ function Dashboard() {
                             <h2>Monthly Financial Trend</h2>
                             <p>Income and expenses over the last six months.</p>
 
-                            {dashboardData.monthlyTrend.length === 0 ? (
+                            {dashboardData.monthlyTrend.every(
+                                (item) =>
+                                    item.totalIncome === 0 &&
+                                    item.totalExpenses === 0
+                            ) ? (
                                 <p className="empty-message">
                                     No financial data available yet.
                                 </p>

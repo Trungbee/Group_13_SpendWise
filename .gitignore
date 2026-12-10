@@ -21,3 +21,6 @@ Thumbs.db
 
 # Claude Code local settings
 .claude/
+.mcp.json
+skills-lock.json
+CLAUDE.md

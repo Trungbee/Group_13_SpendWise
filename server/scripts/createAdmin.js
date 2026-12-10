@@ -12,8 +12,11 @@ require('dotenv').config();
 const readline = require('readline');
 const bcrypt = require('bcryptjs');
 const pool = require('../src/config/db');
-
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const {
+    validateUsername,
+    validateEmail,
+    validatePassword
+} = require('../src/utils/accountValidators');
 
 // When input is piped, read it through one shared line iterator:
 // a separate reader per prompt would swallow the lines meant for later prompts
@@ -75,17 +78,13 @@ const askHidden = (question) => {
 };
 
 const main = async () => {
-    const [username, rawEmail] = process.argv.slice(2);
+    const [rawUsername, rawEmail] = process.argv.slice(2);
 
-    if (!username || !rawEmail) {
+    if (!rawUsername || !rawEmail) {
         throw new Error('Usage: npm run create-admin -- <username> <email>');
     }
 
-    const email = rawEmail.trim().toLowerCase();
-
-    if (!EMAIL_PATTERN.test(email)) {
-        throw new Error('Please enter a valid email address.');
-    }
+    const email = validateEmail(rawEmail);
 
     const [existing] = await pool.execute(
         'SELECT id, role, status FROM users WHERE email = ?',
@@ -104,15 +103,11 @@ const main = async () => {
         return;
     }
 
-    if (username.trim().length < 3) {
-        throw new Error('Username must contain at least 3 characters.');
-    }
+    const username = validateUsername(rawUsername);
 
-    const password = await askHidden('Password (at least 8 characters): ');
-
-    if (password.length < 8) {
-        throw new Error('Password must contain at least 8 characters.');
-    }
+    const password = validatePassword(
+        await askHidden('Password (at least 8 characters): ')
+    );
 
     const confirmation = await askHidden('Confirm password: ');
 
@@ -126,7 +121,7 @@ const main = async () => {
         await pool.execute(
             `INSERT INTO users (username, email, password_hash, role)
              VALUES (?, ?, ?, 'admin')`,
-            [username.trim(), email, passwordHash]
+            [username, email, passwordHash]
         );
     } catch (error) {
         if (error.code === 'ER_DUP_ENTRY') {

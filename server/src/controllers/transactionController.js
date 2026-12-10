@@ -1,28 +1,7 @@
 const transactionService = require('../services/transactionService');
+const { sendError } = require('../utils/httpError');
 
-// Handle errors consistently
-const handleError = (res, error) => {
-    console.error('Transaction API error:', error);
-
-    // Database or unexpected server errors
-    if (error.code) {
-        return res.status(500).json({
-            message: 'An internal server error occurred.'
-        });
-    }
-
-    // Transaction does not exist or does not belong to this user
-    if (error.message === 'Transaction not found.') {
-        return res.status(404).json({
-            message: error.message
-        });
-    }
-
-    // Validation errors
-    return res.status(400).json({
-        message: error.message || 'Invalid request.'
-    });
-};
+const handleError = (res, error) => sendError(res, error, 'Transaction API');
 
 // GET /api/transactions
 const getAllTransactions = async (req, res) => {

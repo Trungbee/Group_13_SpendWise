@@ -4,6 +4,7 @@ import {
     updateTransaction
 } from '../services/transactionService';
 import { getCategories } from '../services/categoryService';
+import { withCurrentCategory } from '../utils/categories';
 
 function TransactionForm({ transaction, onClose, onSuccess }) {
     const isEditing = Boolean(transaction);
@@ -30,7 +31,9 @@ function TransactionForm({ transaction, onClose, onSuccess }) {
         const fetchCategories = async () => {
             try {
                 const response = await getCategories();
-                setCategories(response.data || []);
+                setCategories(
+                    withCurrentCategory(response.data || [], transaction)
+                );
             } catch (err) {
                 setError(
                     err.response?.data?.message ||
@@ -42,7 +45,7 @@ function TransactionForm({ transaction, onClose, onSuccess }) {
         };
 
         fetchCategories();
-    }, []);
+    }, [transaction]);
 
     // Update form values
     const handleChange = (event) => {

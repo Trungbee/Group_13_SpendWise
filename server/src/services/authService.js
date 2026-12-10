@@ -22,6 +22,15 @@ const findUserByEmail = async (email) => {
     return rows[0];
 };
 
+const findUserByUsername = async (username) => {
+    const [rows] = await pool.execute(
+        'SELECT id FROM users WHERE username = ?',
+        [username]
+    );
+
+    return rows[0];
+};
+
 const findUserById = async (id) => {
     const [rows] = await pool.execute(
         `SELECT id, username, email, role, status, created_at
@@ -35,5 +44,6 @@ const findUserById = async (id) => {
 module.exports = {
     registerUser,
     findUserByEmail,
+    findUserByUsername,
     findUserById
 };

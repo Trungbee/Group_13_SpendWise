@@ -4,6 +4,7 @@ import {
     deleteTransaction
 } from '../services/transactionService';
 import TransactionForm from '../components/TransactionForm';
+import { getCategories } from '../services/categoryService';
 
 function Transactions() {
     const [transactions, setTransactions] = useState([]);
@@ -15,6 +16,14 @@ function Transactions() {
     const [type, setType] = useState('');
     const [sortBy, setSortBy] = useState('date');
     const [sortOrder, setSortOrder] = useState('desc');
+    const [categoryId, setCategoryId] = useState('');
+    const [startDate, setStartDate] = useState('');
+    const [endDate, setEndDate] = useState('');
+
+    // All categories, loaded once; the category filter shows only those
+    // matching the selected type
+    const [categories, setCategories] = useState([]);
+    const [reloadKey, setReloadKey] = useState(0);
 
     const [showForm, setShowForm] = useState(false);
     const [editingTransaction, setEditingTransaction] = useState(null);
@@ -38,6 +47,9 @@ function Transactions() {
 
             if (type) filters.type = type;
             if (search.trim()) filters.search = search.trim();
+            if (categoryId) filters.categoryId = categoryId;
+            if (startDate) filters.startDate = startDate;
+            if (endDate) filters.endDate = endDate;
 
             const response = await getTransactions(filters);
 
@@ -57,7 +69,48 @@ function Transactions() {
 
     useEffect(() => {
         fetchTransactions();
-    }, [type, sortBy, sortOrder, currentPage]);
+    }, [type, categoryId, startDate, endDate, sortBy, sortOrder, currentPage, reloadKey]);
+
+    useEffect(() => {
+        getCategories()
+            .then((response) => setCategories(response.data || []))
+            .catch(() => setCategories([]));
+    }, []);
+
+    const visibleCategories = type
+        ? categories.filter((category) => category.type === type)
+        : categories;
+
+    const handleTypeChange = (value) => {
+        setType(value);
+
+        // Drop a selected category that does not belong to the new type
+        const selected = categories.find(
+            (category) => String(category.id) === categoryId
+        );
+
+        if (value && selected && selected.type !== value) {
+            setCategoryId('');
+        }
+
+        setCurrentPage(1);
+    };
+
+    const handleClearFilters = () => {
+        setSearch('');
+        setType('');
+        setCategoryId('');
+        setStartDate('');
+        setEndDate('');
+        setCurrentPage(1);
+
+        // Search is only applied on submit, so force a reload in case
+        // the search box was the only active filter
+        setReloadKey((key) => key + 1);
+    };
+
+    const hasActiveFilters =
+        search || type || categoryId || startDate || endDate;
 
     // Apply search when the user submits the form
     const handleSearch = (event) => {
@@ -166,16 +219,59 @@ function Transactions() {
 
                 <select
                     value={type}
-                    onChange={(e) => {
-                        setType(e.target.value);
-                        setCurrentPage(1);
-                    }}
+                    onChange={(e) => handleTypeChange(e.target.value)}
                     style={styles.input}
                 >
                     <option value="">All types</option>
                     <option value="income">Income</option>
                     <option value="expense">Expense</option>
                 </select>
+
+                <select
+                    value={categoryId}
+                    onChange={(e) => {
+                        setCategoryId(e.target.value);
+                        setCurrentPage(1);
+                    }}
+                    style={styles.input}
+                    aria-label="Filter by category"
+                >
+                    <option value="">All categories</option>
+                    {visibleCategories.map((category) => (
+                        <option key={category.id} value={String(category.id)}>
+                            {category.name}
+                            {!type ? ` (${category.type})` : ''}
+                        </option>
+                    ))}
+                </select>
+
+                <label style={styles.dateLabel}>
+                    From
+                    <input
+                        type="date"
+                        value={startDate}
+                        max={endDate || undefined}
+                        onChange={(e) => {
+                            setStartDate(e.target.value);
+                            setCurrentPage(1);
+                        }}
+                        style={styles.input}
+                    />
+                </label>
+
+                <label style={styles.dateLabel}>
+                    To
+                    <input
+                        type="date"
+                        value={endDate}
+                        min={startDate || undefined}
+                        onChange={(e) => {
+                            setEndDate(e.target.value);
+                            setCurrentPage(1);
+                        }}
+                        style={styles.input}
+                    />
+                </label>
 
                 <select
                     value={sortBy}
@@ -194,6 +290,16 @@ function Transactions() {
                     <option value="desc">Descending</option>
                     <option value="asc">Ascending</option>
                 </select>
+
+                {hasActiveFilters && (
+                    <button
+                        type="button"
+                        style={{ ...styles.button, backgroundColor: '#64748b' }}
+                        onClick={handleClearFilters}
+                    >
+                        Clear filters
+                    </button>
+                )}
             </form>
 
             {/* Error message */}
@@ -365,6 +471,13 @@ const styles = {
         border: '1px solid #ccc',
         borderRadius: '5px',
         minWidth: '150px'
+    },
+    dateLabel: {
+        display: 'flex',
+        alignItems: 'center',
+        gap: '6px',
+        color: '#475569',
+        fontSize: '14px'
     },
     button: {
         padding: '10px 18px',

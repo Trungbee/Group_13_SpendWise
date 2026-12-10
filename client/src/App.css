@@ -240,6 +240,13 @@
     overflow-wrap: anywhere;
 }
 
+.summary-note {
+    display: block;
+    margin-top: 8px;
+    color: #64748b;
+    font-size: 13px;
+}
+
 @media (max-width: 768px) {
     .summary-grid {
         grid-template-columns: 1fr;
@@ -517,6 +524,11 @@
     color: #dc2626;
 }
 
+.budget-status.warning {
+    background: #fef3c7;
+    color: #b45309;
+}
+
 .budget-amount {
     display: flex;
     flex-direction: column;
@@ -551,6 +563,10 @@
 
 .budget-progress-fill.over-budget {
     background: #ef4444;
+}
+
+.budget-progress-fill.near-limit {
+    background: #f59e0b;
 }
 
 .budget-progress-info {

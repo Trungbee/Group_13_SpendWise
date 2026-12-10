@@ -12,6 +12,7 @@ import Dashboard from './pages/Dashboard';
 import Transactions from './pages/Transactions';
 import Budget from './pages/Budget';
 import AdminDashboard from './pages/admin/AdminDashboard';
+import Profile from './pages/Profile';
 
 // Send a logged-in user to the home page for their role
 function HomeRedirect() {
@@ -51,6 +52,17 @@ function App() {
                         }
                     >
                         <Route path="/admin" element={<AdminDashboard />} />
+                    </Route>
+
+                    {/* Shared pages: any logged-in account */}
+                    <Route
+                        element={
+                            <ProtectedRoute>
+                                <MainLayout />
+                            </ProtectedRoute>
+                        }
+                    >
+                        <Route path="/profile" element={<Profile />} />
                     </Route>
 
                     {/* Default route: home page for the user's role */}

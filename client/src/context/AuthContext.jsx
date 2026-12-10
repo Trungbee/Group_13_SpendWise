@@ -52,11 +52,17 @@ export function AuthProvider({ children }) {
         setUser(null);
     };
 
+    // Merge changed profile fields (for example after editing the profile)
+    const updateUser = (changes) => {
+        setUser((previous) => (previous ? { ...previous, ...changes } : previous));
+    };
+
     const value = {
         user,
         loading,
         login,
         logout,
+        updateUser,
         isAuthenticated: Boolean(user)
     };
 

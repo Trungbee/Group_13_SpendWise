@@ -20,6 +20,11 @@ const USER_NAVIGATION = [
         icon: '◫'
     },
     {
+        label: 'Reports',
+        path: '/reports',
+        icon: '◔'
+    },
+    {
         label: 'Profile',
         path: '/profile',
         icon: '◉'

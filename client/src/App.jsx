@@ -1,4 +1,5 @@
 
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 
 import { AuthProvider, useAuth } from './context/AuthContext';
@@ -11,6 +12,9 @@ import Register from './pages/Register';
 import Dashboard from './pages/Dashboard';
 import Transactions from './pages/Transactions';
 import Budget from './pages/Budget';
+
+// Loaded on demand: it pulls in the chart library, which the other pages don't need
+const Reports = lazy(() => import('./pages/Reports'));
 import AdminDashboard from './pages/admin/AdminDashboard';
 import Profile from './pages/Profile';
 
@@ -41,6 +45,14 @@ function App() {
                         <Route path="/dashboard" element={<Dashboard />} />
                         <Route path="/transactions" element={<Transactions />} />
                         <Route path="/budgets" element={<Budget />} />
+                        <Route
+                            path="/reports"
+                            element={
+                                <Suspense fallback={<p className="loading-message">Loading...</p>}>
+                                    <Reports />
+                                </Suspense>
+                            }
+                        />
                     </Route>
 
                     {/* Admin area: admins only */}

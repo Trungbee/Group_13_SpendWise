@@ -2,6 +2,7 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 
 const authService = require('../services/authService');
+const { sendError } = require('../utils/httpError');
 const {
     validateUsername,
     validateEmail,
@@ -33,52 +34,60 @@ const register = async (req, res) => {
             });
         }
 
-        const existingUser = await authService.findUserByEmail(email);
+        await authService.startRegistration(username, email, password);
 
-        if (existingUser) {
-            return res.status(409).json({
-                message: 'This email is already registered.'
+        return res.status(200).json({
+            message: 'A verification code has been sent to your email.',
+            email
+        });
+
+    } catch (error) {
+        return sendError(res, error, 'Registration');
+    }
+};
+
+const verifyEmail = async (req, res) => {
+    try {
+        const { email: rawEmail, code } = req.body || {};
+
+        if (!rawEmail || !code) {
+            return res.status(400).json({
+                message: 'Email and verification code are required.'
             });
         }
 
-        const existingUsername = await authService.findUserByUsername(username);
+        const email = validateEmail(rawEmail);
 
-        if (existingUsername) {
-            return res.status(409).json({
-                message: 'This username is already taken.'
-            });
-        }
-
-        let userId;
-
-        try {
-            userId = await authService.registerUser(
-                username,
-                email,
-                password
-            );
-        } catch (error) {
-            // Two sign-ups with the same email or username at the same moment
-            if (error.code === 'ER_DUP_ENTRY') {
-                return res.status(409).json({
-                    message: 'This email or username is already registered.'
-                });
-            }
-
-            throw error;
-        }
+        const userId = await authService.verifyRegistration(email, code);
 
         return res.status(201).json({
-            message: 'Account registered successfully.',
+            message: 'Email verified. Account registered successfully.',
             userId
         });
 
     } catch (error) {
-        console.error('Registration error:', error.message);
+        return sendError(res, error, 'Verify email');
+    }
+};
 
-        return res.status(500).json({
-            message: 'An error occurred during registration.'
+const resendCode = async (req, res) => {
+    try {
+        const { email: rawEmail } = req.body || {};
+
+        if (!rawEmail) {
+            return res.status(400).json({
+                message: 'Email is required.'
+            });
+        }
+
+        await authService.resendCode(validateEmail(rawEmail));
+
+        return res.status(200).json({
+            message: 'A new verification code has been sent to your email.'
         });
+
+    } catch (error) {
+        return sendError(res, error, 'Resend code');
     }
 };
 
@@ -175,6 +184,8 @@ const getMe = async (req, res) => {
 
 module.exports = {
     register,
+    verifyEmail,
+    resendCode,
     login,
     getMe
 };

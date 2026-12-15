@@ -3,22 +3,37 @@ import { getReport } from '../services/reportService';
 import { PERIOD_PRESETS, getPresetRange } from '../utils/reportPeriods';
 import MonthlyChart from '../components/reports/MonthlyChart';
 import CategoryChart from '../components/reports/CategoryChart';
+import CategoryDonut from '../components/reports/CategoryDonut';
+import CumulativeChart from '../components/reports/CumulativeChart';
+import WeekdayChart from '../components/reports/WeekdayChart';
 import {
     SERIES,
     formatCurrency,
+    formatDay,
     formatMonth,
     formatPercent
 } from '../components/reports/chartTheme';
 
 const CUSTOM = 'custom';
 
-const formatDate = (date) => {
-    const [year, month, day] = date.split('-');
-    return `${day}/${month}/${year}`;
-};
+function SeriesLegend() {
+    return (
+        <div className="report-legend">
+            {['income', 'expense'].map((key) => (
+                <span key={key}>
+                    <span
+                        className="report-legend-swatch"
+                        style={{ background: SERIES[key].color }}
+                    />
+                    {SERIES[key].label}
+                </span>
+            ))}
+        </div>
+    );
+}
 
 // Breakdown of one transaction type by category: chart plus table view
-function CategorySection({ title, rows, color, emptyText }) {
+function CategorySection({ title, rows, emptyText, children }) {
     return (
         <section className="report-card">
             <h2>{title}</h2>
@@ -27,7 +42,7 @@ function CategorySection({ title, rows, color, emptyText }) {
                 <p className="report-empty">{emptyText}</p>
             ) : (
                 <>
-                    <CategoryChart data={rows} color={color} />
+                    {children}
 
                     <details className="report-table-toggle">
                         <summary>View as table</summary>
@@ -131,8 +146,8 @@ function Reports() {
                     Income, expenses and spending patterns
                     {report && (
                         <>
-                            {' '}from {formatDate(report.range.startDate)} to{' '}
-                            {formatDate(report.range.endDate)}
+                            {' '}from {formatDay(report.range.startDate)} to{' '}
+                            {formatDay(report.range.endDate)}
                         </>
                     )}
                     .
@@ -236,17 +251,7 @@ function Reports() {
                             <section className="report-card">
                                 <h2>Income and expenses by month</h2>
 
-                                <div className="report-legend">
-                                    {['income', 'expense'].map((key) => (
-                                        <span key={key}>
-                                            <span
-                                                className="report-legend-swatch"
-                                                style={{ background: SERIES[key].color }}
-                                            />
-                                            {SERIES[key].label}
-                                        </span>
-                                    ))}
-                                </div>
+                                <SeriesLegend />
 
                                 <MonthlyChart data={report.monthly} />
 
@@ -277,18 +282,118 @@ function Reports() {
 
                             <div className="report-grid">
                                 <CategorySection
+                                    title="Share of expenses by category"
+                                    rows={report.categories.expense}
+                                    emptyText="No expenses in this period."
+                                >
+                                    <CategoryDonut
+                                        data={report.categories.expense}
+                                        label="Expenses"
+                                    />
+                                </CategorySection>
+                                <CategorySection
+                                    title="Share of income by category"
+                                    rows={report.categories.income}
+                                    emptyText="No income in this period."
+                                >
+                                    <CategoryDonut
+                                        data={report.categories.income}
+                                        label="Income"
+                                    />
+                                </CategorySection>
+                            </div>
+
+                            <div className="report-grid">
+                                <CategorySection
                                     title="Expenses by category"
                                     rows={report.categories.expense}
-                                    color={SERIES.expense.color}
                                     emptyText="No expenses in this period."
-                                />
+                                >
+                                    <CategoryChart
+                                        data={report.categories.expense}
+                                        color={SERIES.expense.color}
+                                    />
+                                </CategorySection>
                                 <CategorySection
                                     title="Income by category"
                                     rows={report.categories.income}
-                                    color={SERIES.income.color}
                                     emptyText="No income in this period."
-                                />
+                                >
+                                    <CategoryChart
+                                        data={report.categories.income}
+                                        color={SERIES.income.color}
+                                    />
+                                </CategorySection>
                             </div>
+
+                            <section className="report-card">
+                                <h2>Cumulative income and expenses</h2>
+
+                                <SeriesLegend />
+
+                                <CumulativeChart data={report.daily} />
+
+                                <details className="report-table-toggle">
+                                    <summary>View as table</summary>
+                                    <table className="report-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Date</th>
+                                                <th>Income to date</th>
+                                                <th>Expenses to date</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {/* Totals only change on days with transactions */}
+                                            {report.daily
+                                                .filter((row) => row.totalIncome || row.totalExpenses)
+                                                .map((row) => (
+                                                    <tr key={row.date}>
+                                                        <td>{formatDay(row.date)}</td>
+                                                        <td>{formatCurrency(row.cumulativeIncome)}</td>
+                                                        <td>{formatCurrency(row.cumulativeExpenses)}</td>
+                                                    </tr>
+                                                ))}
+                                        </tbody>
+                                    </table>
+                                </details>
+                            </section>
+
+                            <section className="report-card">
+                                <h2>Average spending by day of the week</h2>
+
+                                {summary.expenseCount === 0 ? (
+                                    <p className="report-empty">
+                                        No expenses in this period.
+                                    </p>
+                                ) : (
+                                    <>
+                                        <WeekdayChart data={report.weekdays} />
+
+                                        <details className="report-table-toggle">
+                                            <summary>View as table</summary>
+                                            <table className="report-table">
+                                                <thead>
+                                                    <tr>
+                                                        <th>Day</th>
+                                                        <th>Average</th>
+                                                        <th>Total</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    {report.weekdays.map((row) => (
+                                                        <tr key={row.weekday}>
+                                                            <td>{row.weekday}</td>
+                                                            <td>{formatCurrency(row.averageExpenses)}</td>
+                                                            <td>{formatCurrency(row.totalExpenses)}</td>
+                                                        </tr>
+                                                    ))}
+                                                </tbody>
+                                            </table>
+                                        </details>
+                                    </>
+                                )}
+                            </section>
                         </>
                     )}
                 </div>

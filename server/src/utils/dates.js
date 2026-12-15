@@ -47,8 +47,26 @@ const listMonths = (startDate, endDate) => {
     return months;
 };
 
+// List every day (YYYY-MM-DD) from startDate to endDate; empty if reversed
+const listDays = (startDate, endDate) => {
+    const days = [];
+    const date = new Date(`${startDate}T00:00:00.000Z`);
+
+    for (
+        let day = startDate;
+        day <= endDate;
+        day = date.toISOString().slice(0, 10)
+    ) {
+        days.push(day);
+        date.setUTCDate(date.getUTCDate() + 1);
+    }
+
+    return days;
+};
+
 module.exports = {
     isValidDate,
     toDateString,
-    listMonths
+    listMonths,
+    listDays
 };

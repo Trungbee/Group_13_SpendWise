@@ -1262,6 +1262,7 @@
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 24px;
+    margin-bottom: 24px;
 }
 
 .report-grid .report-card {
@@ -1296,6 +1297,68 @@
     width: 12px;
     height: 12px;
     border-radius: 3px;
+}
+
+/* Donut with its legend beside it, or below when the card is narrow */
+.report-donut {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 24px;
+}
+
+.report-donut-chart {
+    position: relative;
+    width: 200px;
+    height: 200px;
+    flex-shrink: 0;
+}
+
+.report-donut-center {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+}
+
+.report-donut-center strong {
+    font-size: 20px;
+    font-weight: 600;
+}
+
+.report-donut-center span {
+    color: #666666;
+    font-size: 12px;
+}
+
+.report-donut-legend {
+    flex: 1 1 180px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 13px;
+}
+
+.report-donut-legend li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 0;
+}
+
+.report-donut-legend .report-legend-swatch {
+    flex-shrink: 0;
+}
+
+.report-donut-name {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 
 /* Tooltip: value first, keyed by a short line in the series color */

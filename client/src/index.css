@@ -191,3 +191,19 @@ body {
         font-size: 21px;
     }
 }
+.link-button {
+    background: none;
+    border: none;
+    padding: 0;
+    font: inherit;
+    color: #2563eb;
+    cursor: pointer;
+    text-decoration: underline;
+}
+
+.link-button:disabled {
+    color: inherit;
+    opacity: 0.6;
+    cursor: not-allowed;
+    text-decoration: none;
+}

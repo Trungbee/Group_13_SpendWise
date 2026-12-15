@@ -16,6 +16,9 @@ const app = express();
 
 // Middleware
 app.use(cors());
+// Screenshots are sent as base64, so this route needs a larger body limit.
+// It must come before the default parser below.
+app.use('/api/transactions/import/scan', express.json({ limit: '15mb' }));
 app.use(express.json());
 
 // Main route

@@ -4,6 +4,7 @@ import {
     deleteTransaction
 } from '../services/transactionService';
 import TransactionForm from '../components/TransactionForm';
+import SmsImportModal from '../components/SmsImportModal';
 import { getCategories } from '../services/categoryService';
 
 function Transactions() {
@@ -24,6 +25,9 @@ function Transactions() {
     // matching the selected type
     const [categories, setCategories] = useState([]);
     const [reloadKey, setReloadKey] = useState(0);
+
+    const [showImport, setShowImport] = useState(false);
+    const [notice, setNotice] = useState('');
 
     const [showForm, setShowForm] = useState(false);
     const [editingTransaction, setEditingTransaction] = useState(null);
@@ -196,6 +200,13 @@ function Transactions() {
 
                     <button
                         style={styles.button}
+                        onClick={() => setShowImport(true)}
+                    >
+                        Import from SMS
+                    </button>
+
+                    <button
+                        style={styles.button}
                         onClick={fetchTransactions}
                     >
                         Refresh
@@ -306,6 +317,20 @@ function Transactions() {
             {/* Error message */}
             {error && (
                 <p style={styles.error}>{error}</p>
+            )}
+
+            {/* Result of an SMS import */}
+            {notice && (
+                <p style={styles.notice} role="status">
+                    {notice}{' '}
+                    <button
+                        type="button"
+                        onClick={() => setNotice('')}
+                        style={{ background: 'none', border: 'none', cursor: 'pointer', textDecoration: 'underline', color: 'inherit' }}
+                    >
+                        Dismiss
+                    </button>
+                </p>
             )}
 
             {/* Transaction table */}
@@ -426,6 +451,17 @@ function Transactions() {
                 </div>
             </div>
 
+            {showImport && (
+                <SmsImportModal
+                    onClose={() => setShowImport(false)}
+                    onSuccess={async (message) => {
+                        setShowImport(false);
+                        setNotice(message);
+                        await fetchTransactions();
+                    }}
+                />
+            )}
+
             {showForm && (
                 <TransactionForm
                     transaction={editingTransaction}
@@ -522,6 +558,13 @@ const styles = {
     },
     error: {
         color: '#dc2626',
+        marginBottom: '15px'
+    },
+    notice: {
+        color: '#15803d',
+        backgroundColor: '#dcfce7',
+        padding: '10px 14px',
+        borderRadius: '6px',
         marginBottom: '15px'
     },
     message: {

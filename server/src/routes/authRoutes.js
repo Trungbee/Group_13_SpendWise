@@ -7,6 +7,8 @@ const authenticateToken = require('../middleware/authMiddleware');
 
 // Public routes
 router.post('/register', authController.register);
+router.post('/verify-email', authController.verifyEmail);
+router.post('/resend-code', authController.resendCode);
 router.post('/login', authController.login);
 
 // Protected route

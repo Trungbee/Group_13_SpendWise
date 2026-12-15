@@ -87,7 +87,7 @@ const getMonthlyTrend = async (userId) => {
              )
          AND transaction_date <= CURDATE()
          GROUP BY DATE_FORMAT(transaction_date, '%Y-%m')
-         ORDER BY month ASC`,
+         ORDER BY month DESC`,
         [userId]
     );
 
@@ -95,11 +95,11 @@ const getMonthlyTrend = async (userId) => {
         rows.map((row) => [row.month, row])
     );
 
-    // Return all six months, with 0 for months that have no transactions
+    // Return all six months, current month first, with 0 for months that have no transactions
     const today = new Date();
     const trend = [];
 
-    for (let offset = 5; offset >= 0; offset -= 1) {
+    for (let offset = 0; offset <= 5; offset += 1) {
         const date = new Date(today.getFullYear(), today.getMonth() - offset, 1);
         const month = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
         const row = totalsByMonth.get(month);

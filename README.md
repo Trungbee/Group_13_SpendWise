@@ -1,303 +1,221 @@
-# SpendWise – Personal Finance Management System
+# SpendWise: Hướng dẫn cài đặt và chạy dự án
 
-SpendWise is a web-based personal finance management application that helps users track income and expenses, manage monthly budgets, and monitor their financial activities.
+Ghi chú nhanh để cài đặt database, cấu hình môi trường, tạo tài khoản admin và chạy dự án trên máy local. Mã nguồn: <https://github.com/hieultgch200617/Group_13_SpendWise>
 
-## 1. Project Overview
+## 1. Yêu cầu
 
-**Technologies used**
+- Node.js và npm (kiểm tra: `node -v`, `npm -v`)
+- MySQL Server 8.x (khuyên dùng thêm MySQL Workbench)
+- Git
 
-| Component | Technology |
-|---|---|
-| Frontend | React, Vite, JavaScript, CSS |
-| Backend | Node.js, Express.js |
-| Database | MySQL |
-| Authentication | JWT (JSON Web Token) |
-| Password security | bcrypt |
-| API requests | Axios |
-| Version control | Git and GitHub |
-
-**Main features**
-
-- User registration and login
-- Secure password hashing and JWT authentication
-- Income and expense transaction management
-- Transaction searching, filtering, and sorting
-- Monthly budget creation and management
-- Budget spending tracking and progress calculation
-- Dashboard with financial summaries
-- Recent transaction overview
-- Monthly financial trends
-
-Additional features, such as financial reports, profile management, and administrative functions, may be developed in future iterations.
-
-## 2. Requirements
-
-Before running the project, make sure the following software is installed:
-
-- **Node.js and npm** – [Download Node.js](https://nodejs.org/)
-- **Git** – [Download Git](https://git-scm.com/)
-- **MySQL Server** – [Download MySQL](https://dev.mysql.com/downloads/mysql/)
-- **MySQL Workbench** (recommended) – [Download MySQL Workbench](https://dev.mysql.com/downloads/workbench/)
-- **Visual Studio Code** (recommended) – [Download VS Code](https://code.visualstudio.com/)
-
-Check that Node.js, npm, and Git are installed by running:
-
-```bash
-node -v
-npm -v
-git --version
-```
-
-## 3. Clone the GitHub Repository
-
-Open CMD or the VS Code terminal and navigate to the folder where you want to store the project.
-
-Clone the repository:
+Lấy mã nguồn:
 
 ```bash
 git clone https://github.com/hieultgch200617/Group_13_SpendWise.git
-```
-
-Navigate into the project:
-
-```bash
 cd Group_13_SpendWise
 ```
 
-Open the project in Visual Studio Code:
+## 2. Cài đặt database
+
+Database gồm 2 file trong thư mục `database/`, chạy **theo thứ tự**:
+
+1. `SpendWise_01_Schema.sql`: tạo database `spendwise` và toàn bộ bảng (không có dữ liệu).
+2. `SpendWise_02_Data.sql`: thêm dữ liệu mẫu (14 danh mục, tài khoản admin mặc định và các gói ngân sách gợi ý).
+
+Script tự tạo database tên `spendwise`, nên không cần tạo trước.
+
+**Cách 1: MySQL Workbench.** Mở lần lượt từng file (File → Open SQL Script), rồi bấm Execute (biểu tượng tia sét). Chạy file 01 trước, file 02 sau.
+
+**Cách 2: dòng lệnh** (chạy ở thư mục gốc dự án):
 
 ```bash
-code .
+mysql -u root -p < database/SpendWise_01_Schema.sql
+mysql -u root -p < database/SpendWise_02_Data.sql
 ```
 
-The project contains two main directories:
-
-```text
-Group_13_SpendWise/
-├── client/       # React frontend
-├── server/       # Node.js backend
-└── README.md
-```
-
-## 4. Database Setup
-
-### 4.1 Start MySQL
-
-Start your MySQL Server and open MySQL Workbench.
-
-Connect to your local MySQL instance.
-
-### 4.2 Create the database
-
-Create a database for SpendWise:
-
-```sql
-CREATE DATABASE spendwise;
-```
-
-Select the database:
+Kiểm tra lại:
 
 ```sql
 USE spendwise;
+SHOW TABLES;                                -- 9 bảng
+SELECT COUNT(*) FROM categories;            -- 14
+SELECT email, role FROM users;              -- admin@gmail.com, admin
+SELECT COUNT(*) FROM suggested_plans;       -- 5
 ```
 
-### 4.3 Create the database tables
+Cả hai file có thể chạy lại nhiều lần mà không tạo dữ liệu trùng.
 
-Import or execute the project's database SQL script if one is included in the repository.
+> Nếu bạn có database cũ (tạo từ phiên bản trước), hãy xóa đi (`DROP DATABASE spendwise;`) rồi chạy lại 2 file trên.
 
-The database requires the following main tables:
+## 3. Cấu hình môi trường (.env)
 
-- `users` – stores user accounts, password hashes, roles, and account status.
-- `categories` – stores income and expense categories.
-- `transactions` – stores users' income and expense records.
-- `budgets` – stores monthly spending limits for expense categories.
+### server/.env
 
-Make sure the tables and their relationships are created before starting the backend.
-
-**Important:** The `categories` table must contain expense and income categories. The transaction and budget features depend on these records.
-
-If the project does not include a database SQL script, ask the project developer for the current schema and initial category data rather than creating a different schema.
-
-## 5. Backend Setup
-
-### 5.1 Install dependencies
-
-Open a terminal in VS Code and navigate to the server directory:
-
-```bash
-cd server
-```
-
-Install the backend dependencies:
-
-```bash
-npm install
-```
-
-### 5.2 Configure environment variables
-
-Create a file named `.env` inside the `server` directory.
-
-Example configuration:
+Copy từ `server/.env.example` rồi sửa:
 
 ```env
 PORT=5000
 
 DB_HOST=localhost
+DB_PORT=3306
 DB_USER=root
-DB_PASSWORD=your_mysql_password
+DB_PASSWORD=mat_khau_mysql_cua_ban
 DB_NAME=spendwise
 
-JWT_SECRET=your_secret_key
+JWT_SECRET=mot_chuoi_ngau_nhien_dai
 ```
 
-Replace `your_mysql_password` with the password configured for your local MySQL account.
+- `DB_NAME` phải là `spendwise` (tên mà script database tạo ra).
+- `JWT_SECRET` nên là chuỗi ngẫu nhiên dài (dùng để ký JWT và băm mã xác minh email). Có thể tạo bằng:
 
-Replace `your_secret_key` with a long, random secret string.
+  ```bash
+  node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+  ```
 
-**Note:** The variable names above must match the configuration used in `server/src/config/db.js` and the authentication implementation. If the existing project uses different names, follow the names in those files.
+Các biến không bắt buộc:
 
-### 5.3 Start the backend server
+| Biến | Ý nghĩa |
+|---|---|
+| `DB_SSL` | `true` khi dùng database cloud yêu cầu TLS (ví dụ TiDB Cloud). |
+| `JWT_EXPIRES_IN` | Thời hạn token (mặc định `1d`). |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | Gửi email mã xác minh khi đăng ký. Nếu `SMTP_HOST` trống, mã được in ra console của server (chỉ dùng khi phát triển). Ở `production` bắt buộc phải có SMTP. |
+| `GEMINI_API_KEY` | Khóa Gemini cho tính năng nhập giao dịch từ ảnh SMS. Thiếu khóa thì tính năng này báo chưa cấu hình. |
+| `GEMINI_MODEL` | Model Gemini có hỗ trợ ảnh. Nên kiểm tra tên model theo danh sách hiện hành của Google. |
+| `SMS_SCAN_DAILY_LIMIT` | Số ảnh tối đa mỗi người được quét mỗi ngày (mặc định `10`). |
 
-From the `server` directory, run:
+### client/.env
 
-```bash
-npm run dev
-```
-
-If the `dev` script is not defined in `server/package.json`, check its `scripts` section and use the available start command instead.
-
-The backend should start on:
-
-```text
-http://localhost:5000
-```
-
-You can check the root API endpoint in your browser:
-
-```text
-http://localhost:5000/
-```
-
-The backend must be running before using the frontend.
-
-## 6. Frontend Setup
-
-Open a **second terminal** in VS Code.
-
-Navigate to the client directory from the project root:
-
-```bash
-cd client
-```
-
-Install the frontend dependencies:
-
-```bash
-npm install
-```
-
-### 6.1 Configure the frontend environment
-
-Create a `.env` file inside the `client` directory:
+Copy từ `client/.env.example`:
 
 ```env
 VITE_API_URL=http://localhost:5000/api
 ```
 
-This tells the frontend where to send API requests.
+URL phải có `/api` ở cuối. Nếu đổi `PORT` của server thì sửa cổng ở đây cho khớp.
 
-### 6.2 Start the frontend
+> Không commit file `.env` lên Git (đã có trong `.gitignore`).
 
-Run:
-
-```bash
-npm run dev
-```
-
-Vite will display a local development URL in the terminal. Open that URL in your browser.
-
-The default Vite address is usually:
-
-```text
-http://localhost:5173
-```
-
-## 7. Running the Complete Project
-
-To use SpendWise, keep both terminals running.
-
-| Terminal | Directory | Command |
-|---|---|---|
-| Terminal 1 | `server` | `npm run dev` |
-| Terminal 2 | `client` | `npm run dev` |
-
-Open the frontend URL shown by Vite.
-
-You can now register a new account, log in, and start using the application.
-
-## 8. Important Notes for Team Members
-
-### Environment files
-
-The `.env` files contain local configuration and should not be committed to GitHub.
-
-Each team member should create their own environment files:
-
-```text
-server/.env
-client/.env
-```
-
-Do not share or commit database passwords, JWT secrets, or other private credentials.
-
-### Installing dependencies
-
-When pulling new code from GitHub, if dependencies have changed, run:
+## 4. Cài đặt thư viện
 
 ```bash
+cd server
+npm install
+
+cd ../client
 npm install
 ```
 
-Run it inside the directory whose `package.json` was updated (`server` or `client`).
+## 5. Tài khoản admin
 
-### Pulling the latest code
-
-Before starting work, update your local repository:
+Đăng ký trên web luôn tạo tài khoản `user`. File `SpendWise_02_Data.sql` đã tạo sẵn một tài khoản admin để dùng khi phát triển (xem bảng bên dưới). Muốn tạo thêm admin, hoặc nâng quyền một tài khoản có sẵn, dùng script trong thư mục `server/`:
 
 ```bash
-git pull origin main
+cd server
+npm run create-admin -- <username> <email>
 ```
 
-If you are working on a feature branch, make sure you coordinate with your teammate before merging or pulling changes.
+Ví dụ:
 
-### Database
+```bash
+npm run create-admin -- admin2 admin2@example.com
+```
 
-Each developer uses their own local MySQL database. The database structure and initial category data must match the project's expected schema.
+- Script sẽ hỏi mật khẩu 2 lần (gõ ẩn). Mật khẩu cần ít nhất 8 ký tự.
+- Nếu email đã có tài khoản, tài khoản đó được nâng lên admin và kích hoạt lại, mật khẩu giữ nguyên.
+- Trên Windows, nếu ô nhập mật khẩu bị lỗi bộ gõ, có thể truyền mật khẩu qua pipe (dòng 1 là mật khẩu, dòng 2 là xác nhận):
 
-## 9. Troubleshooting
+  ```bash
+  printf '%s\n%s\n' 'MatKhau123' 'MatKhau123' | npm run create-admin -- admin2 admin2@example.com
+  ```
 
-| Problem | Possible solution |
+  Lưu ý: cách này để lại mật khẩu trong lịch sử lệnh của terminal.
+
+Tài khoản admin mặc định dùng khi phát triển trên máy local:
+
+| Username | Email | Mật khẩu |
+|---|---|---|
+| `admin` | `admin@gmail.com` | `Admin12345` |
+
+Tài khoản này được tạo khi chạy `SpendWise_02_Data.sql` (chỉ tạo nếu chưa có, chạy lại không bị trùng). Đăng nhập bằng **email**, không phải username.
+
+> Mật khẩu này nằm công khai trong repo, chỉ dùng trên máy local. Trước khi dùng database ở bất kỳ nơi nào thật (deploy, demo công khai), hãy đổi mật khẩu ở trang Profile hoặc xóa tài khoản này.
+
+### Phân quyền
+
+- **user:** Dashboard, Transactions, Budgets, Suggested Budgets, Reports, Profile.
+- **admin:** chỉ thấy khu vực quản trị: Admin Dashboard, Users (khóa/mở, đổi vai trò), Categories (thêm, sửa, ẩn, xóa), Suggested Budgets (quản lý gói gợi ý), Profile. Admin không vào được các trang tài chính cá nhân.
+- Admin không thể tự khóa hay tự hạ quyền chính mình, và hệ thống luôn giữ lại ít nhất 1 admin đang hoạt động.
+
+## 6. Chạy dự án
+
+Mở **2 terminal** chạy song song:
+
+```bash
+# Terminal 1: backend (http://localhost:5000)
+cd server
+npm run dev        # tự khởi động lại khi sửa code (nodemon)
+# hoặc: npm start
+
+# Terminal 2: frontend (thường là http://localhost:5173)
+cd client
+npm run dev
+```
+
+Kiểm tra backend và kết nối database: mở http://localhost:5000/api/health. Nếu thành công, kết quả trả về có phiên bản MySQL.
+
+## 7. Các lệnh khác
+
+| Thư mục | Lệnh | Tác dụng |
+|---|---|---|
+| `client/` | `npm run lint` | Kiểm tra code bằng oxlint |
+| `client/` | `npm run build` | Build bản production vào `client/dist` |
+| `client/` | `npm run preview` | Chạy thử bản build |
+| `server/` | `npm run create-admin -- <username> <email>` | Tạo hoặc nâng quyền admin |
+
+Dự án chưa có bộ test tự động.
+
+## 8. Lỗi thường gặp
+
+| Lỗi | Cách xử lý |
 |---|---|
-| `npm` is not recognized | Install Node.js and reopen the terminal. |
-| `git` is not recognized | Install Git and reopen the terminal. |
-| Backend cannot connect to MySQL | Check that MySQL Server is running and verify the database credentials in `server/.env`. |
-| Database does not exist | Create the `spendwise` database and import the required schema. |
-| Frontend cannot connect to backend | Make sure the backend is running and check `VITE_API_URL` in `client/.env`. |
-| Login or registration fails | Check the backend terminal for errors and verify the database connection. |
-| Missing dependencies | Run `npm install` in the relevant directory. |
-| Port already in use | Stop the other process using the port or configure another available port consistently. |
-| Invalid or expired JWT | Log in again to obtain a new authentication token. |
+| `/api/health` báo lỗi, hoặc `ER_ACCESS_DENIED_ERROR` | Kiểm tra `DB_USER` / `DB_PASSWORD` trong `server/.env`, và MySQL đã được bật chưa. |
+| `ER_BAD_DB_ERROR: Unknown database` | Chưa chạy `SpendWise_01_Schema.sql`, hoặc `DB_NAME` khác `spendwise`. |
+| `Unknown column 'is_active'` / trang Categories báo lỗi | Database cũ: xóa và tạo lại bằng 2 file ở mục 2. |
+| Frontend báo "Network Error" | Backend chưa chạy, hoặc `VITE_API_URL` sai cổng. Sửa `.env` của client xong phải chạy lại `npm run dev`. |
+| `EADDRINUSE: port 5000` | Có tiến trình khác đang dùng cổng 5000. Tắt nó đi, hoặc đổi `PORT` (và `VITE_API_URL` cho khớp). |
+| Không nhận được email mã xác minh | Khi `SMTP_HOST` trống, mã nằm trong console của server (cửa sổ chạy backend). |
+| Nhập giao dịch từ SMS báo chưa được cấu hình | Thiếu `GEMINI_API_KEY` trong `server/.env`. |
+| Đăng nhập bị đá về trang Login | Token hết hạn, hoặc tài khoản đã bị admin khóa. Đăng nhập lại. |
+| Admin vào `/dashboard` bị chuyển về `/admin` | Đúng thiết kế: admin chỉ dùng khu vực quản trị. |
 
-## 10. GitHub Repository
+## 9. API tóm tắt
 
-**Repository:**  
-https://github.com/hieultgch200617/Group_13_SpendWise
+Mọi endpoint nằm dưới `/api`. Trừ nhóm đăng ký, đăng nhập và `/health`, các endpoint cần header `Authorization: Bearer <token>`.
 
-**Project:** SpendWise – Personal Finance Management System
+| Nhóm | Endpoint chính | Vai trò |
+|---|---|---|
+| Xác thực | `POST /auth/register`, `/auth/verify-email`, `/auth/resend-code`, `/auth/login`; `GET /auth/me` | Công khai (trừ `/auth/me`) |
+| Giao dịch | `/transactions` (CRUD), `POST /transactions/import/scan`, `/transactions/import/confirm` | user |
+| Danh mục | `GET /categories` | user |
+| Ngân sách | `/budgets` (CRUD) | user |
+| Ngân sách gợi ý | `GET /suggested-budgets`, `POST /suggested-budgets/plans/:id/import` | user |
+| Dashboard, báo cáo | `GET /dashboard`, `GET /reports?startDate=&endDate=` | user |
+| Hồ sơ | `GET, PUT /users/me`, `PUT /users/me/password` | user, admin |
+| Quản trị | `/admin/stats`, `/admin/users`, `/admin/categories`, `/admin/suggested-budgets` | admin |
+| Kiểm tra | `GET /health` | Công khai |
 
-This project is developed collaboratively. Team members should use Git branches and commit their changes regularly to keep the codebase organized and avoid conflicts.
+Danh sách đầy đủ và quy tắc kiểm tra dữ liệu xem trong [`FUNCTIONAL_SPECIFICATION.md`](FUNCTIONAL_SPECIFICATION.md).
 
----
+## 10. Tài liệu liên quan
 
-**End of README**
+| File | Nội dung |
+|---|---|
+| [`FUNCTIONAL_SPECIFICATION.md`](FUNCTIONAL_SPECIFICATION.md) | Hệ thống làm được gì: chức năng, quy tắc nghiệp vụ, phân quyền, API |
+| [`IMPLEMENTATION_GUIDE.md`](IMPLEMENTATION_GUIDE.md) | Các bước xây dựng dự án từ đầu đến khi triển khai |
+
+## 11. Lưu ý cho nhóm
+
+- Không commit `.env` hay thông tin bí mật (mật khẩu database, `JWT_SECRET`, `GEMINI_API_KEY`, mật khẩu SMTP).
+- Mỗi thành viên dùng database local riêng; tài khoản admin mặc định được tạo khi chạy file 02.
+- Trước khi làm việc: `git pull origin main`. Khi `package.json` đổi, chạy lại `npm install` ở thư mục tương ứng.
+- Khi đổi cấu trúc database, sửa trực tiếp `SpendWise_01_Schema.sql` (và `SpendWise_02_Data.sql` nếu có dữ liệu mẫu mới), rồi báo mọi người tạo lại database local.

@@ -6,7 +6,7 @@ Tài liệu này mô tả **trình tự các bước để xây dựng dự án 
 - Tự dựng lại dự án từ đầu theo đúng thứ tự.
 - Làm tài liệu tham khảo khi thuyết trình hoặc viết báo cáo đồ án.
 
-> Cách chạy dự án có sẵn trên máy xem [`SETUP.md`](SETUP.md). Chức năng và quy tắc nghiệp vụ chi tiết xem [`FUNCTIONAL_SPECIFICATION.md`](FUNCTIONAL_SPECIFICATION.md).
+> Cách chạy dự án có sẵn trên máy xem [`README.md`](README.md). Chức năng và quy tắc nghiệp vụ chi tiết xem [`FUNCTIONAL_SPECIFICATION.md`](FUNCTIONAL_SPECIFICATION.md).
 
 ## Mục lục
 

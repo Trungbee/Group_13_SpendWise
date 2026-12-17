@@ -39,7 +39,7 @@ CREATE TABLE IF NOT EXISTS users (
   COLLATE=utf8mb4_unicode_ci;
 
 -- ------------------------------------------------------------
--- 2. Email verifications
+-- 2. Email verifications and password resets
 -- ------------------------------------------------------------
 -- Sign ups are held in this table until the user enters the code that was
 -- emailed to them. Only then is a row created in `users`.
@@ -54,6 +54,26 @@ CREATE TABLE IF NOT EXISTS email_verifications (
     last_sent_at DATETIME NOT NULL,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (email)
+) ENGINE=InnoDB
+  DEFAULT CHARSET=utf8mb4
+  COLLATE=utf8mb4_unicode_ci;
+
+-- Password resets: one row per user, created when they ask for a code and
+-- deleted when the password is changed.
+-- sent_count / count_started_at: codes sent in the current 24-hour window.
+
+CREATE TABLE IF NOT EXISTS password_resets (
+    user_id INT NOT NULL,
+    code_hash CHAR(64) NOT NULL,
+    attempts TINYINT NOT NULL DEFAULT 0,
+    expires_at DATETIME NOT NULL,
+    last_sent_at DATETIME NOT NULL,
+    sent_count INT NOT NULL DEFAULT 1,
+    count_started_at DATETIME NOT NULL,
+    PRIMARY KEY (user_id),
+    CONSTRAINT fk_password_resets_user
+        FOREIGN KEY (user_id) REFERENCES users(id)
+        ON DELETE CASCADE
 ) ENGINE=InnoDB
   DEFAULT CHARSET=utf8mb4
   COLLATE=utf8mb4_unicode_ci;

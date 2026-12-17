@@ -53,7 +53,7 @@ Hệ thống là ứng dụng web gồm giao diện React, API Express và cơ s
 
 | Chức năng | Khách | User | Admin |
 |---|:---:|:---:|:---:|
-| Đăng ký, xác minh email, đăng nhập | ✓ | | |
+| Đăng ký, xác minh email, đăng nhập, quên mật khẩu | ✓ | | |
 | Xem và sửa hồ sơ, đổi mật khẩu | | ✓ | ✓ |
 | Giao dịch, nhập SMS | | ✓ | |
 | Ngân sách và ngân sách gợi ý (xem, nhập) | | ✓ | |
@@ -128,6 +128,16 @@ Mã chức năng có dạng `FR-<nhóm>-<số>`. Các thông báo lỗi trong h�
 - Xem thông tin: tên đăng nhập, email, ngày tham gia.
 - **Cập nhật** tên đăng nhập và email theo cùng quy tắc ở FR-AUTH-01; không được trùng với tài khoản khác (`409`).
 - **Đổi mật khẩu:** phải nhập đúng mật khẩu hiện tại, mật khẩu mới phải khác mật khẩu cũ và đạt quy tắc mật khẩu. Sai mật khẩu hiện tại trả `400` (không phải `401`, để không làm người dùng bị đăng xuất nhầm).
+
+#### FR-AUTH-08. Quên mật khẩu
+
+- **Bước 1:** từ trang đăng nhập, bấm "Forgot password?" và nhập email. Hệ thống gửi mã 6 chữ số tới email đó.
+- Kết quả trả về **luôn giống nhau** dù email có tài khoản hay không. Tài khoản không tồn tại hoặc đã bị khóa thì không có email nào được gửi.
+- **Bước 2:** nhập mã, mật khẩu mới và xác nhận mật khẩu. Mật khẩu mới theo cùng quy tắc ở FR-AUTH-01.
+- Mã hết hạn sau 10 phút, tối đa 5 lần nhập sai và chỉ dùng được một lần. Mã mới thay thế mã cũ.
+- Mỗi tài khoản nhận mã cách nhau ít nhất 60 giây và tối đa 10 mã trong 24 giờ. Vượt giới hạn thì không gửi thêm email, kết quả trả về vẫn như trên.
+- Mã sai, hết hạn hoặc hết lượt thử đều trả `400` với cùng một thông báo. Không gửi được email trả `502`.
+- Áp dụng cho cả `user` và `admin`. Các phiên đang đăng nhập vẫn còn hiệu lực cho tới khi token hết hạn.
 
 ### 3.2. Danh mục (CAT)
 
@@ -360,12 +370,13 @@ Script hỏi mật khẩu và xác nhận mật khẩu. Nếu email đã tồn t
 
 ## 4. Mô hình dữ liệu
 
-Cơ sở dữ liệu `spendwise` (MySQL 8, `utf8mb4`) gồm 10 bảng. Script tạo bảng: `database/SpendWise_01_Schema.sql`; dữ liệu mẫu: `database/SpendWise_02_Data.sql`.
+Cơ sở dữ liệu `spendwise` (MySQL 8, `utf8mb4`) gồm 11 bảng. Script tạo bảng: `database/SpendWise_01_Schema.sql`; dữ liệu mẫu: `database/SpendWise_02_Data.sql`.
 
 | Bảng | Vai trò | Ràng buộc đáng chú ý |
 |---|---|---|
 | `users` | Tài khoản | `username` và `email` duy nhất; `role` (`user`/`admin`); `status` (`active`/`disabled`). |
 | `email_verifications` | Đăng ký đang chờ xác minh | Khóa chính là `email`; lưu mã đã băm, số lần thử, thời điểm hết hạn và lần gửi cuối. |
+| `password_resets` | Yêu cầu đặt lại mật khẩu | Khóa chính là `user_id` (xóa theo tài khoản); lưu mã đã băm, số lần thử, thời điểm hết hạn, lần gửi cuối và số mã đã gửi trong 24 giờ. |
 | `categories` | Danh mục thu và chi | (`name`, `type`) duy nhất; `is_active`. |
 | `transactions` | Giao dịch | `amount > 0`; khóa ngoại tới `users` (xóa theo) và `categories`; (`user_id`, `source_fingerprint`) duy nhất; có `sms_datetime` cho giao dịch nhập từ SMS. |
 | `sms_scan_usage` | Số ảnh đã quét mỗi ngày | Khóa chính (`user_id`, `usage_date`). |
@@ -382,6 +393,7 @@ users 1──* transactions *──1 categories
 users 1──* budgets      *──1 categories
 users 1──* sms_scan_usage
 users 1──* chat_usage
+users 1──0..1 password_resets
 suggested_income_ranges 1──* suggested_plans 1──* suggested_plan_items *──1 categories
 ```
 
@@ -412,6 +424,8 @@ Mọi endpoint có tiền tố `/api`. Phản hồi lỗi có dạng `{ "message
 | POST | `/auth/verify-email` | Xác minh mã, tạo tài khoản. | Công khai |
 | POST | `/auth/resend-code` | Gửi lại mã. | Công khai |
 | POST | `/auth/login` | Đăng nhập, nhận JWT. | Công khai |
+| POST | `/auth/forgot-password` | Gửi mã đặt lại mật khẩu. | Công khai |
+| POST | `/auth/reset-password` | Kiểm tra mã, đặt mật khẩu mới. | Công khai |
 | GET | `/auth/me` | Thông tin tài khoản hiện tại. | Đã đăng nhập |
 
 ### 5.3. Hồ sơ (`/api/users`)
@@ -527,7 +541,6 @@ Những điều dưới đây **chưa** có trong phiên bản hiện tại:
 - Đa tiền tệ và quy đổi ngoại tệ.
 - Giao dịch định kỳ (tự động lặp lại) và nhắc nhở.
 - Xuất báo cáo ra PDF hoặc Excel; nhập giao dịch từ file CSV.
-- Quên mật khẩu và đặt lại mật khẩu qua email.
 - Đăng nhập bằng tài khoản mạng xã hội, xác thực hai lớp.
 - Chia sẻ ngân sách giữa nhiều người (ví gia đình).
 - Giao diện đa ngôn ngữ (hiện giao diện và thông báo bằng tiếng Anh).

@@ -95,9 +95,27 @@ const sendVerificationCode = async (email, username, code, minutes) => {
     });
 };
 
+const sendPasswordResetCode = async (email, username, code, minutes) => {
+    await sendMail({
+        to: email,
+        subject: 'Reset your SpendWise password',
+        text:
+            `Hi ${username},\n\n` +
+            `Your SpendWise password reset code is: ${code}\n\n` +
+            `It expires in ${minutes} minutes. Do not share it with anyone. ` +
+            `If you did not ask to reset your password, you can ignore this email.`,
+        html:
+            `<p>Hi ${escapeHtml(username)},</p>` +
+            `<p>Your SpendWise password reset code is:</p>` +
+            `<p style="font-size:28px;font-weight:bold;letter-spacing:6px">${code}</p>` +
+            `<p>It expires in ${minutes} minutes. Do not share it with anyone. ` +
+            `If you did not ask to reset your password, you can ignore this email.</p>`
+    });
+};
+
 const escapeHtml = (value) =>
     String(value).replace(/[&<>"']/g, (c) => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
     }[c]));
 
-module.exports = { sendVerificationCode };
+module.exports = { sendVerificationCode, sendPasswordResetCode };

@@ -2,6 +2,7 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 
 const authService = require('../services/authService');
+const passwordResetService = require('../services/passwordResetService');
 const { sendError } = require('../utils/httpError');
 const {
     validateUsername,
@@ -159,6 +160,33 @@ const login = async (req, res) => {
     }
 };
 
+const forgotPassword = async (req, res) => {
+    try {
+        await passwordResetService.requestReset(req.body?.email);
+
+        // Same answer whether or not the email has an account
+        return res.status(200).json({
+            message: 'If an active account uses this email, a reset code has been sent to it.'
+        });
+
+    } catch (error) {
+        return sendError(res, error, 'Forgot password');
+    }
+};
+
+const resetPassword = async (req, res) => {
+    try {
+        await passwordResetService.resetPassword(req.body || {});
+
+        return res.status(200).json({
+            message: 'Password reset successfully. You can now log in.'
+        });
+
+    } catch (error) {
+        return sendError(res, error, 'Reset password');
+    }
+};
+
 const getMe = async (req, res) => {
     try {
         const user = await authService.findUserById(req.user.id);
@@ -187,5 +215,7 @@ module.exports = {
     verifyEmail,
     resendCode,
     login,
+    forgotPassword,
+    resetPassword,
     getMe
 };

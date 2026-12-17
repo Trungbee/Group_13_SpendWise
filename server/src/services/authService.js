@@ -1,14 +1,17 @@
-const crypto = require('crypto');
 const pool = require('../config/db');
 const bcrypt = require('bcryptjs');
 
 const emailVerificationModel = require('../models/emailVerificationModel');
 const { sendVerificationCode } = require('../utils/mailer');
 const { HttpError, conflict } = require('../utils/httpError');
-
-const CODE_TTL_MINUTES = 10;
-const MAX_ATTEMPTS = 5;
-const RESEND_COOLDOWN_SECONDS = 60;
+const {
+    CODE_TTL_MINUTES,
+    MAX_ATTEMPTS,
+    RESEND_COOLDOWN_SECONDS,
+    generateCode,
+    hashCode,
+    codesMatch
+} = require('../utils/verificationCode');
 
 const registerUser = async (username, email, password) => {
     const passwordHash = await bcrypt.hash(password, 10);
@@ -60,24 +63,6 @@ const deliverCode = async (email, username, code) => {
         console.error('Could not send verification email:', error.message);
         throw new HttpError(502, 'Could not send the verification email. Please try again later.');
     }
-};
-
-const generateCode = () =>
-    String(crypto.randomInt(0, 1000000)).padStart(6, '0');
-
-// Keyed hash so a leaked table does not reveal the codes
-const hashCode = (email, code) =>
-    crypto
-        .createHmac('sha256', process.env.JWT_SECRET)
-        .update(`${email}:${code}`)
-        .digest('hex');
-
-const codesMatch = (email, code, expectedHash) => {
-    const actual = Buffer.from(hashCode(email, String(code)), 'hex');
-    const expected = Buffer.from(expectedHash, 'hex');
-
-    return actual.length === expected.length &&
-        crypto.timingSafeEqual(actual, expected);
 };
 
 // Step 1 of sign up: check the details, store them as pending and email a code.

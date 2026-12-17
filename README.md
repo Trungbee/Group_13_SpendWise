@@ -39,7 +39,7 @@ Kiểm tra lại:
 
 ```sql
 USE spendwise;
-SHOW TABLES;                                -- 9 bảng
+SHOW TABLES;                                -- 11 bảng
 SELECT COUNT(*) FROM categories;            -- 14
 SELECT email, role FROM users;              -- admin@gmail.com, admin
 SELECT COUNT(*) FROM suggested_plans;       -- 5
@@ -80,7 +80,7 @@ Các biến không bắt buộc:
 |---|---|
 | `DB_SSL` | `true` khi dùng database cloud yêu cầu TLS (ví dụ TiDB Cloud). |
 | `JWT_EXPIRES_IN` | Thời hạn token (mặc định `1d`). |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | Gửi email mã xác minh khi đăng ký. Nếu `SMTP_HOST` trống, mã được in ra console của server (chỉ dùng khi phát triển). Ở `production` bắt buộc phải có SMTP. |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | Gửi email mã xác minh khi đăng ký và mã đặt lại mật khẩu. Nếu `SMTP_HOST` trống, mã được in ra console của server (chỉ dùng khi phát triển). Ở `production` bắt buộc phải có SMTP. |
 | `GEMINI_API_KEY` | Khóa Gemini cho tính năng nhập giao dịch từ ảnh SMS và trợ lý chat. Thiếu khóa thì hai tính năng này báo chưa cấu hình. |
 | `GEMINI_MODEL` | Model Gemini có hỗ trợ ảnh và function calling. Nên kiểm tra tên model theo danh sách hiện hành của Google. |
 | `SMS_SCAN_DAILY_LIMIT` | Số ảnh tối đa mỗi người được quét mỗi ngày (mặc định `10`). |
@@ -186,8 +186,9 @@ Dự án chưa có bộ test tự động.
 | `Unknown column 'is_active'` / trang Categories báo lỗi | Database cũ: xóa và tạo lại bằng 2 file ở mục 2. |
 | Frontend báo "Network Error" | Backend chưa chạy, hoặc `VITE_API_URL` sai cổng. Sửa `.env` của client xong phải chạy lại `npm run dev`. |
 | `EADDRINUSE: port 5000` | Có tiến trình khác đang dùng cổng 5000. Tắt nó đi, hoặc đổi `PORT` (và `VITE_API_URL` cho khớp). |
-| Không nhận được email mã xác minh | Khi `SMTP_HOST` trống, mã nằm trong console của server (cửa sổ chạy backend). |
+| Không nhận được email mã xác minh hoặc mã đặt lại mật khẩu | Khi `SMTP_HOST` trống, mã nằm trong console của server (cửa sổ chạy backend). |
 | Nhập giao dịch từ SMS hoặc trợ lý chat báo chưa được cấu hình | Thiếu `GEMINI_API_KEY` trong `server/.env`. |
+| Quên mật khẩu báo "An internal server error occurred." và console có `ER_NO_SUCH_TABLE` | Database chưa có bảng `password_resets`. Chạy lại `SpendWise_01_Schema.sql` (không mất dữ liệu). |
 | Trợ lý chat báo "An internal server error occurred." và console có `ER_NO_SUCH_TABLE` | Database chưa có bảng `chat_usage`. Chạy lại `SpendWise_01_Schema.sql`. |
 | Đăng nhập bị đá về trang Login | Token hết hạn, hoặc tài khoản đã bị admin khóa. Đăng nhập lại. |
 | Admin vào `/dashboard` bị chuyển về `/admin` | Đúng thiết kế: admin chỉ dùng khu vực quản trị. |
@@ -198,7 +199,7 @@ Mọi endpoint nằm dưới `/api`. Trừ nhóm đăng ký, đăng nhập và `
 
 | Nhóm | Endpoint chính | Vai trò |
 |---|---|---|
-| Xác thực | `POST /auth/register`, `/auth/verify-email`, `/auth/resend-code`, `/auth/login`; `GET /auth/me` | Công khai (trừ `/auth/me`) |
+| Xác thực | `POST /auth/register`, `/auth/verify-email`, `/auth/resend-code`, `/auth/login`, `/auth/forgot-password`, `/auth/reset-password`; `GET /auth/me` | Công khai (trừ `/auth/me`) |
 | Giao dịch | `/transactions` (CRUD), `POST /transactions/import/scan`, `/transactions/import/confirm` | user |
 | Danh mục | `GET /categories` | user |
 | Ngân sách | `/budgets` (CRUD) | user |

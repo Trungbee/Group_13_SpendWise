@@ -108,6 +108,12 @@ const buildUserFilter = ({ search, status, role }) => {
 const findUsers = async (filters) => {
     const { where, params } = buildUserFilter(filters);
 
+    // Uses pool.query (text protocol), not pool.execute, so bound LIMIT/OFFSET
+    // placeholders happen to work here even on TiDB. Kept as literals anyway
+    // for consistency with transactionModel.js and to avoid relying on that.
+    const safeLimit = Number.isInteger(filters.limit) ? filters.limit : 20;
+    const safeOffset = Number.isInteger(filters.offset) ? filters.offset : 0;
+
     const [rows] = await pool.query(
         `SELECT
             u.id,
@@ -121,8 +127,8 @@ const findUsers = async (filters) => {
          FROM users u
          ${where}
          ORDER BY u.created_at DESC, u.id DESC
-         LIMIT ? OFFSET ?`,
-        [...params, filters.limit, filters.offset]
+         LIMIT ${safeLimit} OFFSET ${safeOffset}`,
+        params
     );
 
     return rows.map((row) => ({

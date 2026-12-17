@@ -118,7 +118,7 @@ CREATE TABLE IF NOT EXISTS transactions (
   COLLATE=utf8mb4_unicode_ci;
 
 -- ------------------------------------------------------------
--- 5. SMS scan usage
+-- 5. AI usage
 -- ------------------------------------------------------------
 -- How many screenshots a user scanned per day (the free AI quota is shared).
 
@@ -128,6 +128,21 @@ CREATE TABLE IF NOT EXISTS sms_scan_usage (
     scans INT NOT NULL DEFAULT 0,
     PRIMARY KEY (user_id, usage_date),
     CONSTRAINT fk_sms_scan_usage_user
+        FOREIGN KEY (user_id) REFERENCES users(id)
+        ON DELETE CASCADE
+) ENGINE=InnoDB
+  DEFAULT CHARSET=utf8mb4
+  COLLATE=utf8mb4_unicode_ci;
+
+-- How many messages a user sent to the assistant per day. The messages
+-- themselves are not stored.
+
+CREATE TABLE IF NOT EXISTS chat_usage (
+    user_id INT NOT NULL,
+    usage_date DATE NOT NULL,
+    messages INT NOT NULL DEFAULT 0,
+    PRIMARY KEY (user_id, usage_date),
+    CONSTRAINT fk_chat_usage_user
         FOREIGN KEY (user_id) REFERENCES users(id)
         ON DELETE CASCADE
 ) ENGINE=InnoDB

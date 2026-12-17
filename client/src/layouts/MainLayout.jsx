@@ -1,7 +1,11 @@
 
 import { useState } from 'react';
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import ChatWidget from '../components/chat/ChatWidget';
+
+// Pages that show transactions, reloaded when the assistant saves one
+const TRANSACTION_PAGES = ['/dashboard', '/transactions', '/budgets', '/reports'];
 
 const USER_NAVIGATION = [
     {
@@ -68,7 +72,10 @@ function MainLayout({ children }) {
     const { user, logout } = useAuth();
     const navigate = useNavigate();
 
+    const { pathname } = useLocation();
+
     const [sidebarOpen, setSidebarOpen] = useState(false);
+    const [pageKey, setPageKey] = useState(0);
 
     const isAdmin = user?.role === 'admin';
 
@@ -76,6 +83,12 @@ function MainLayout({ children }) {
 
     const closeSidebar = () => {
         setSidebarOpen(false);
+    };
+
+    const handleTransactionSaved = () => {
+        if (TRANSACTION_PAGES.includes(pathname)) {
+            setPageKey((key) => key + 1);
+        }
     };
 
     const handleLogout = () => {
@@ -165,9 +178,17 @@ function MainLayout({ children }) {
                 </header>
 
                 <main className="app-content">
-                    {children || <Outlet />}
+                    {children || <Outlet key={pageKey} />}
                 </main>
             </div>
+
+            {user?.role === 'user' && (
+                <ChatWidget
+                    key={user.id}
+                    userId={user.id}
+                    onTransactionSaved={handleTransactionSaved}
+                />
+            )}
         </div>
     );
 }

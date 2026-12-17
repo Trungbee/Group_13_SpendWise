@@ -14,6 +14,10 @@ const pool = mysql.createPool({
         ? { minVersion: 'TLSv1.2', rejectUnauthorized: true }
         : undefined,
 
+    // Return DATE columns as 'YYYY-MM-DD' strings. As Date objects they would be
+    // sent as UTC and land on the previous day in Vietnam (UTC+7).
+    dateStrings: ['DATE'],
+
     waitForConnections: true,
     connectionLimit: 10,
     queueLimit: 0

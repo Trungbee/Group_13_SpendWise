@@ -64,9 +64,15 @@ const findAllByUser = async (userId, filters = {}) => {
 
     sql += ` ORDER BY ${sortColumn} ${sortOrder}`;
 
-    // Pagination
-    sql += ' LIMIT ? OFFSET ?';
-    params.push(filters.limit, filters.offset);
+    // Pagination.
+    // TiDB rejects LIMIT/OFFSET as bound parameters in a prepared statement
+    // ("Incorrect arguments to LIMIT"), even though regular MySQL allows it.
+    // filters.limit/offset are already coerced with Number() and clamped
+    // with Math.min() by transactionService, so it's safe to inline them
+    // as integers here rather than passing them as placeholder values.
+    const safeLimit = Number.isInteger(filters.limit) ? filters.limit : 20;
+    const safeOffset = Number.isInteger(filters.offset) ? filters.offset : 0;
+    sql += ` LIMIT ${safeLimit} OFFSET ${safeOffset}`;
 
     const [rows] = await pool.execute(sql, params);
 

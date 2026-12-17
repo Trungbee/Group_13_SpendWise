@@ -25,3 +25,8 @@ Thumbs.db
 skills-lock.json
 CLAUDE.md
 docs.md
+
+# Local editor settings and presentation files
+.vscode/settings.json
+*.ppt
+*.pptx

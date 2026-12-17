@@ -260,5 +260,8 @@ module.exports = {
     getTransactionById,
     createTransaction,
     updateTransaction,
-    deleteTransaction
+    deleteTransaction,
+    // Reused by the SMS import so imported rows follow the same rules
+    validateTransaction,
+    validateCategory
 };

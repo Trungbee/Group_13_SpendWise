@@ -8,6 +8,7 @@ const transactionRoutes = require('./routes/transactionRoutes');
 const categoryRoutes = require('./routes/categoryRoutes');
 const dashboardRoutes = require('./routes/dashboardRoutes');
 const budgetRoutes = require('./routes/budgetRoutes');
+const suggestedBudgetRoutes = require('./routes/suggestedBudgetRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 const userRoutes = require('./routes/userRoutes');
 const reportRoutes = require('./routes/reportRoutes');
@@ -16,6 +17,9 @@ const app = express();
 
 // Middleware
 app.use(cors());
+// Screenshots are sent as base64, so this route needs a larger body limit.
+// It must come before the default parser below.
+app.use('/api/transactions/import/scan', express.json({ limit: '15mb' }));
 app.use(express.json());
 
 // Main route
@@ -54,6 +58,7 @@ app.use('/api/transactions', transactionRoutes);
 app.use('/api/categories', categoryRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/budgets', budgetRoutes);
+app.use('/api/suggested-budgets', suggestedBudgetRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/reports', reportRoutes);

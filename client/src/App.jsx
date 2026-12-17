@@ -12,12 +12,14 @@ import Register from './pages/Register';
 import Dashboard from './pages/Dashboard';
 import Transactions from './pages/Transactions';
 import Budget from './pages/Budget';
+import SuggestedBudgets from './pages/SuggestedBudgets';
 
 // Loaded on demand: it pulls in the chart library, which the other pages don't need
 const Reports = lazy(() => import('./pages/Reports'));
 import AdminDashboard from './pages/admin/AdminDashboard';
 import UserManagement from './pages/admin/UserManagement';
 import CategoryManagement from './pages/admin/CategoryManagement';
+import SuggestedBudgetManagement from './pages/admin/SuggestedBudgetManagement';
 import Profile from './pages/Profile';
 
 // Send a logged-in user to the home page for their role
@@ -47,6 +49,7 @@ function App() {
                         <Route path="/dashboard" element={<Dashboard />} />
                         <Route path="/transactions" element={<Transactions />} />
                         <Route path="/budgets" element={<Budget />} />
+                        <Route path="/suggested-budgets" element={<SuggestedBudgets />} />
                         <Route
                             path="/reports"
                             element={
@@ -68,6 +71,7 @@ function App() {
                         <Route path="/admin" element={<AdminDashboard />} />
                         <Route path="/admin/users" element={<UserManagement />} />
                         <Route path="/admin/categories" element={<CategoryManagement />} />
+                        <Route path="/admin/suggested-budgets" element={<SuggestedBudgetManagement />} />
                     </Route>
 
                     {/* Shared pages: any logged-in account */}

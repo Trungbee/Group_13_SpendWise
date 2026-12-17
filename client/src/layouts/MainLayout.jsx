@@ -20,6 +20,11 @@ const USER_NAVIGATION = [
         icon: '◫'
     },
     {
+        label: 'Suggested Budgets',
+        path: '/suggested-budgets',
+        icon: '✦'
+    },
+    {
         label: 'Reports',
         path: '/reports',
         icon: '◔'
@@ -46,6 +51,11 @@ const ADMIN_NAVIGATION = [
         label: 'Categories',
         path: '/admin/categories',
         icon: '☰'
+    },
+    {
+        label: 'Suggested Budgets',
+        path: '/admin/suggested-budgets',
+        icon: '✦'
     },
     {
         label: 'Profile',

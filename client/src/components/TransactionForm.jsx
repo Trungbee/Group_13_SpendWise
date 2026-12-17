@@ -5,6 +5,7 @@ import {
 } from '../services/transactionService';
 import { getCategories } from '../services/categoryService';
 import { withCurrentCategory } from '../utils/categories';
+import { toDateString } from '../utils/reportPeriods';
 
 function TransactionForm({ transaction, onClose, onSuccess }) {
     const isEditing = Boolean(transaction);
@@ -23,7 +24,7 @@ function TransactionForm({ transaction, onClose, onSuccess }) {
         description: transaction?.description || '',
         transaction_date: transaction?.transaction_date
             ? String(transaction.transaction_date).slice(0, 10)
-            : new Date().toISOString().slice(0, 10)
+            : toDateString(new Date())
     });
 
     // Load categories from the database

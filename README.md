@@ -2,6 +2,8 @@
 
 Ghi chú nhanh để cài đặt database, cấu hình môi trường, tạo tài khoản admin và chạy dự án trên máy local. Mã nguồn: <https://github.com/hieultgch200617/Group_13_SpendWise>
 
+Địa chỉ website: https://group-13-spend-wise.vercel.app/
+
 ## 1. Yêu cầu
 
 - Node.js và npm (kiểm tra: `node -v`, `npm -v`)

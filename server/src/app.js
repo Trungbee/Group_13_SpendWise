@@ -12,6 +12,7 @@ const suggestedBudgetRoutes = require('./routes/suggestedBudgetRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 const userRoutes = require('./routes/userRoutes');
 const reportRoutes = require('./routes/reportRoutes');
+const chatRoutes = require('./routes/chatRoutes');
 
 const app = express();
 
@@ -62,6 +63,7 @@ app.use('/api/suggested-budgets', suggestedBudgetRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/reports', reportRoutes);
+app.use('/api/chat', chatRoutes);
 
 // Start server
 const PORT = process.env.PORT || 5000;

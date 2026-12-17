@@ -79,9 +79,10 @@ Các biến không bắt buộc:
 | `DB_SSL` | `true` khi dùng database cloud yêu cầu TLS (ví dụ TiDB Cloud). |
 | `JWT_EXPIRES_IN` | Thời hạn token (mặc định `1d`). |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | Gửi email mã xác minh khi đăng ký. Nếu `SMTP_HOST` trống, mã được in ra console của server (chỉ dùng khi phát triển). Ở `production` bắt buộc phải có SMTP. |
-| `GEMINI_API_KEY` | Khóa Gemini cho tính năng nhập giao dịch từ ảnh SMS. Thiếu khóa thì tính năng này báo chưa cấu hình. |
-| `GEMINI_MODEL` | Model Gemini có hỗ trợ ảnh. Nên kiểm tra tên model theo danh sách hiện hành của Google. |
+| `GEMINI_API_KEY` | Khóa Gemini cho tính năng nhập giao dịch từ ảnh SMS và trợ lý chat. Thiếu khóa thì hai tính năng này báo chưa cấu hình. |
+| `GEMINI_MODEL` | Model Gemini có hỗ trợ ảnh và function calling. Nên kiểm tra tên model theo danh sách hiện hành của Google. |
 | `SMS_SCAN_DAILY_LIMIT` | Số ảnh tối đa mỗi người được quét mỗi ngày (mặc định `10`). |
+| `CHAT_DAILY_LIMIT` | Số tin nhắn tối đa mỗi người được gửi cho trợ lý chat mỗi ngày (mặc định `30`). |
 
 ### client/.env
 
@@ -142,7 +143,7 @@ Tài khoản này được tạo khi chạy `SpendWise_02_Data.sql` (chỉ tạo
 
 ### Phân quyền
 
-- **user:** Dashboard, Transactions, Budgets, Suggested Budgets, Reports, Profile.
+- **user:** Dashboard, Transactions, Budgets, Suggested Budgets, Reports, Profile và trợ lý chat (nút ở góc phải dưới).
 - **admin:** chỉ thấy khu vực quản trị: Admin Dashboard, Users (khóa/mở, đổi vai trò), Categories (thêm, sửa, ẩn, xóa), Suggested Budgets (quản lý gói gợi ý), Profile. Admin không vào được các trang tài chính cá nhân.
 - Admin không thể tự khóa hay tự hạ quyền chính mình, và hệ thống luôn giữ lại ít nhất 1 admin đang hoạt động.
 
@@ -184,7 +185,8 @@ Dự án chưa có bộ test tự động.
 | Frontend báo "Network Error" | Backend chưa chạy, hoặc `VITE_API_URL` sai cổng. Sửa `.env` của client xong phải chạy lại `npm run dev`. |
 | `EADDRINUSE: port 5000` | Có tiến trình khác đang dùng cổng 5000. Tắt nó đi, hoặc đổi `PORT` (và `VITE_API_URL` cho khớp). |
 | Không nhận được email mã xác minh | Khi `SMTP_HOST` trống, mã nằm trong console của server (cửa sổ chạy backend). |
-| Nhập giao dịch từ SMS báo chưa được cấu hình | Thiếu `GEMINI_API_KEY` trong `server/.env`. |
+| Nhập giao dịch từ SMS hoặc trợ lý chat báo chưa được cấu hình | Thiếu `GEMINI_API_KEY` trong `server/.env`. |
+| Trợ lý chat báo "An internal server error occurred." và console có `ER_NO_SUCH_TABLE` | Database chưa có bảng `chat_usage`. Chạy lại `SpendWise_01_Schema.sql`. |
 | Đăng nhập bị đá về trang Login | Token hết hạn, hoặc tài khoản đã bị admin khóa. Đăng nhập lại. |
 | Admin vào `/dashboard` bị chuyển về `/admin` | Đúng thiết kế: admin chỉ dùng khu vực quản trị. |
 
@@ -200,6 +202,7 @@ Mọi endpoint nằm dưới `/api`. Trừ nhóm đăng ký, đăng nhập và `
 | Ngân sách | `/budgets` (CRUD) | user |
 | Ngân sách gợi ý | `GET /suggested-budgets`, `POST /suggested-budgets/plans/:id/import` | user |
 | Dashboard, báo cáo | `GET /dashboard`, `GET /reports?startDate=&endDate=` | user |
+| Trợ lý chat | `POST /chat` | user |
 | Hồ sơ | `GET, PUT /users/me`, `PUT /users/me/password` | user, admin |
 | Quản trị | `/admin/stats`, `/admin/users`, `/admin/categories`, `/admin/suggested-budgets` | admin |
 | Kiểm tra | `GET /health` | Công khai |

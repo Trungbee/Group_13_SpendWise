@@ -58,6 +58,7 @@ Hệ thống là ứng dụng web gồm giao diện React, API Express và cơ s
 | Giao dịch, nhập SMS | | ✓ | |
 | Ngân sách và ngân sách gợi ý (xem, nhập) | | ✓ | |
 | Dashboard, báo cáo | | ✓ | |
+| Trợ lý chat | | ✓ | |
 | Thống kê hệ thống | | | ✓ |
 | Quản lý người dùng | | | ✓ |
 | Quản lý danh mục | | | ✓ |
@@ -296,7 +297,38 @@ Dữ liệu mẫu có 4 khoảng (Dưới 10 triệu, 10-20 triệu, 20-40 tri�
 
 Trang báo cáo có 5 biểu đồ: cột theo danh mục, vòng (donut) tỷ trọng danh mục, cột thu chi theo tháng, đường lũy kế, và cột chi trung bình theo thứ. Có chế độ **xem dạng bảng** thay cho biểu đồ. Trang báo cáo được nạp theo kiểu lazy-load để giảm thời gian tải ban đầu.
 
-### 3.8. Quản trị hệ thống (ADM)
+### 3.8. Trợ lý chat (CHAT)
+
+#### FR-CHAT-01. Hỏi đáp về tài chính cá nhân
+
+- Nút chat ở góc phải dưới, chỉ hiện với vai trò `user`. Lần đầu dùng, người dùng phải **đồng ý** việc tin nhắn và số liệu liên quan được gửi tới dịch vụ AI của Google (gói miễn phí, có thể được dùng để cải thiện sản phẩm của Google).
+- AI không truy cập database trực tiếp. Nó chỉ chọn một trong các hàm có sẵn, server chạy hàm đó và trả số liệu lại:
+
+| Hàm | Dữ liệu |
+|---|---|
+| `get_report` | Tổng thu, chi theo kỳ, theo danh mục và theo tháng (tối đa 24 tháng). |
+| `get_balance` | Số dư hiện tại. |
+| `get_budgets` | Ngân sách của một tháng kèm tiến độ. |
+| `list_transactions` | Tối đa 20 giao dịch theo bộ lọc. |
+| `draft_transaction` | Tạo bản nháp giao dịch, **không lưu**. |
+
+- Mọi hàm luôn dùng ID của người đang đăng nhập; AI không truyền được ID người dùng.
+- Dưới câu trả lời có phần **số liệu gốc** mà server đã đọc, để người dùng đối chiếu.
+- Trợ lý trả lời theo ngôn ngữ người dùng gõ, và từ chối nội dung ngoài tài chính cá nhân và SpendWise.
+
+#### FR-CHAT-02. Thêm giao dịch bằng câu nói
+
+- Ví dụ "Trưa nay ăn phở 50k" tạo một bản nháp (tối đa 5 bản nháp mỗi tin nhắn). Bản nháp được kiểm tra như dữ liệu quét SMS (FR-TXN-04); ngày hoặc danh mục không hợp lệ được bỏ trống.
+- Người dùng sửa được bản nháp rồi bấm **Save** hoặc **Discard**. Khi lưu, giao dịch đi qua `POST /transactions` với đúng các quy tắc của FR-TXN-01.
+- Trợ lý không sửa, không xóa giao dịch và không thay đổi ngân sách.
+
+#### FR-CHAT-03. Giới hạn
+
+- Mặc định 30 tin nhắn mỗi người dùng mỗi ngày (`CHAT_DAILY_LIMIT`). Vượt giới hạn trả `429`. Lượt được **hoàn lại** nếu AI lỗi.
+- Thiếu `GEMINI_API_KEY` hoặc Gemini hết hạn mức trả `503`; AI không phản hồi hoặc không trả lời được trả `502`.
+- Nội dung chat không lưu trên server, chỉ số lượt mỗi ngày được lưu. Trình duyệt gửi kèm tối đa 10 tin nhắn gần nhất để giữ ngữ cảnh.
+
+### 3.9. Quản trị hệ thống (ADM)
 
 #### FR-ADM-01. Thống kê hệ thống
 
@@ -328,7 +360,7 @@ Script hỏi mật khẩu và xác nhận mật khẩu. Nếu email đã tồn t
 
 ## 4. Mô hình dữ liệu
 
-Cơ sở dữ liệu `spendwise` (MySQL 8, `utf8mb4`) gồm 9 bảng. Script tạo bảng: `database/SpendWise_01_Schema.sql`; dữ liệu mẫu: `database/SpendWise_02_Data.sql`.
+Cơ sở dữ liệu `spendwise` (MySQL 8, `utf8mb4`) gồm 10 bảng. Script tạo bảng: `database/SpendWise_01_Schema.sql`; dữ liệu mẫu: `database/SpendWise_02_Data.sql`.
 
 | Bảng | Vai trò | Ràng buộc đáng chú ý |
 |---|---|---|
@@ -337,6 +369,7 @@ Cơ sở dữ liệu `spendwise` (MySQL 8, `utf8mb4`) gồm 9 bảng. Script t�
 | `categories` | Danh mục thu và chi | (`name`, `type`) duy nhất; `is_active`. |
 | `transactions` | Giao dịch | `amount > 0`; khóa ngoại tới `users` (xóa theo) và `categories`; (`user_id`, `source_fingerprint`) duy nhất; có `sms_datetime` cho giao dịch nhập từ SMS. |
 | `sms_scan_usage` | Số ảnh đã quét mỗi ngày | Khóa chính (`user_id`, `usage_date`). |
+| `chat_usage` | Số tin nhắn gửi trợ lý mỗi ngày | Khóa chính (`user_id`, `usage_date`). |
 | `budgets` | Ngân sách | `amount > 0`; tháng 1-12; (`user_id`, `category_id`, `budget_month`, `budget_year`) duy nhất. |
 | `suggested_income_ranges` | Khoảng thu nhập gợi ý | Tên duy nhất; `min_income >= 0`; `max_income` null hoặc lớn hơn `min_income`. |
 | `suggested_plans` | Gói ngân sách trong khoảng | (`range_id`, `name`) duy nhất; xóa khoảng thì xóa gói. |
@@ -348,6 +381,7 @@ Quan hệ chính:
 users 1──* transactions *──1 categories
 users 1──* budgets      *──1 categories
 users 1──* sms_scan_usage
+users 1──* chat_usage
 suggested_income_ranges 1──* suggested_plans 1──* suggested_plan_items *──1 categories
 ```
 
@@ -367,7 +401,7 @@ Mọi endpoint có tiền tố `/api`. Phản hồi lỗi có dạng `{ "message
 | `403` | Không đủ quyền (sai vai trò, hoặc tài khoản bị khóa khi đăng nhập). |
 | `404` | Không tìm thấy dữ liệu. |
 | `409` | Xung đột: trùng dữ liệu hoặc vi phạm ràng buộc nghiệp vụ. |
-| `429` | Quá giới hạn: gửi mã quá nhanh, nhập sai mã quá nhiều lần, hết lượt quét SMS. |
+| `429` | Quá giới hạn: gửi mã quá nhanh, nhập sai mã quá nhiều lần, hết lượt quét SMS hoặc lượt chat. |
 | `502`, `503` | Lỗi dịch vụ ngoài (gửi email, Gemini) hoặc tính năng chưa được cấu hình. |
 
 ### 5.2. Xác thực (`/api/auth`)
@@ -409,6 +443,7 @@ Mọi endpoint có tiền tố `/api`. Phản hồi lỗi có dạng `{ "message
 | POST | `/suggested-budgets/plans/:id/import` | Nhập gói vào ngân sách (`month`, `year`, `mode`). |
 | GET | `/dashboard` | Dữ liệu bảng điều khiển. |
 | GET | `/reports?startDate=&endDate=` | Dữ liệu báo cáo. |
+| POST | `/chat` | Gửi tin nhắn cho trợ lý (`message`, `history`, `today`). |
 
 ### 5.5. Quản trị (`/api/admin`, chỉ `admin`)
 
@@ -467,6 +502,8 @@ Mọi endpoint có tiền tố `/api`. Phản hồi lỗi có dạng `{ "message
 | Ảnh SMS mỗi lần quét | Tối đa 5, mỗi ảnh khoảng 3 MB |
 | Lượt quét SMS mỗi ngày | Mặc định 10 ảnh mỗi người dùng |
 | Giao dịch mỗi lần xác nhận nhập SMS | Tối đa 50 |
+| Tin nhắn chat | Tối đa 1000 ký tự; mặc định 30 tin nhắn mỗi người dùng mỗi ngày |
+| Thời gian xử lý một tin nhắn chat | Tối đa 60 giây, 5 lượt gọi AI |
 | Số mục trong một gói ngân sách gợi ý | Tối đa 30 |
 | Thời gian chờ một yêu cầu tới Gemini | 40 giây (timeout) |
 

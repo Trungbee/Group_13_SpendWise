@@ -24,7 +24,41 @@ const getTransporter = () => {
     return transporter;
 };
 
+// Cloud hosts such as Render's free tier block outbound SMTP ports, so when
+// BREVO_API_KEY is set the email is sent over HTTPS (port 443) via Brevo's API.
+// BREVO_SENDER_EMAIL must be a sender verified in the Brevo dashboard.
+const sendWithBrevo = async ({ to, subject, text, html }) => {
+    const response = await fetch('https://api.brevo.com/v3/smtp/email', {
+        method: 'POST',
+        headers: {
+            'api-key': process.env.BREVO_API_KEY,
+            'Content-Type': 'application/json',
+            Accept: 'application/json'
+        },
+        body: JSON.stringify({
+            sender: {
+                name: process.env.BREVO_SENDER_NAME || 'SpendWise',
+                email: process.env.BREVO_SENDER_EMAIL
+            },
+            to: [{ email: to }],
+            subject,
+            textContent: text,
+            htmlContent: html
+        })
+    });
+
+    if (!response.ok) {
+        const detail = await response.text();
+        throw new Error(`Brevo email failed (${response.status}): ${detail}`);
+    }
+};
+
 const sendMail = async ({ to, subject, text, html }) => {
+    if (process.env.BREVO_API_KEY) {
+        await sendWithBrevo({ to, subject, text, html });
+        return;
+    }
+
     if (!process.env.SMTP_HOST) {
         if (process.env.NODE_ENV === 'production') {
             throw new Error('SMTP is not configured.');
